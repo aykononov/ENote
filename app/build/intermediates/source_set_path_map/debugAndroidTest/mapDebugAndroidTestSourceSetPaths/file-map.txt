@@ -1,0 +1,5 @@
+com.custom.txtnotepad.test.app-androidTest-0 D:\DEV\PROJECTS\CustomTxtNotepad\app\build\generated\res\resValues\androidTest\debug
+com.custom.txtnotepad.test.app-updated_navigation_xml-1 D:\DEV\PROJECTS\CustomTxtNotepad\app\build\generated\updated_navigation_xml\debugAndroidTest
+com.custom.txtnotepad.test.app-mergeDebugAndroidTestResources-2 D:\DEV\PROJECTS\CustomTxtNotepad\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\merged.dir
+com.custom.txtnotepad.test.app-mergeDebugAndroidTestResources-3 D:\DEV\PROJECTS\CustomTxtNotepad\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\stripped.dir
+com.custom.txtnotepad.test.app-debugAndroidTest-4 D:\DEV\PROJECTS\CustomTxtNotepad\app\build\intermediates\merged_res\debugAndroidTest\mergeDebugAndroidTestResources
