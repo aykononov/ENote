@@ -12,9 +12,10 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.io.OutputStreamWriter
+import java.nio.ByteBuffer
+import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
 
 class MainActivity : AppCompatActivity() {
 
@@ -58,8 +59,10 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("notepad_prefs", MODE_PRIVATE)
         val savedDraft = prefs.getString("draft_text", "") ?: ""
         if (savedDraft.isNotEmpty()) {
+            isHighlighting = true
             etEditor.setText(savedDraft)
             SyntaxHighlighter.applyHighlight(etEditor.text)
+            isHighlighting = false
         }
 
         etEditor.addTextChangedListener(object : TextWatcher {
@@ -103,14 +106,56 @@ class MainActivity : AppCompatActivity() {
     private fun readTextFromUri(uri: Uri) {
         try {
             contentResolver.openInputStream(uri)?.use { inputStream ->
-                val reader = BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8))
-                val content = reader.readText()
+                val bytes = inputStream.readBytes()
+                val content = decodeTextAuto(bytes)
+                isHighlighting = true
                 etEditor.setText(content)
                 SyntaxHighlighter.applyHighlight(etEditor.text)
+                isHighlighting = false
                 tvFileName.text = uri.lastPathSegment?.substringAfterLast('/') ?: "file.txt"
             }
         } catch (e: Exception) {
             Toast.makeText(this, "Ошибка открытия файла", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun decodeTextAuto(bytes: ByteArray): String {
+        if (bytes.isEmpty()) return ""
+
+        // 1. UTF-8 с BOM
+        if (bytes.size >= 3 &&
+            bytes[0] == 0xEF.toByte() &&
+            bytes[1] == 0xBB.toByte() &&
+            bytes[2] == 0xBF.toByte()
+        ) {
+            return String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
+        }
+
+        // 2. UTF-16 LE с BOM (стандартный "Юникод" в Блокноте Windows)
+        if (bytes.size >= 2 &&
+            bytes[0] == 0xFF.toByte() &&
+            bytes[1] == 0xFE.toByte()
+        ) {
+            return String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
+        }
+
+        // 3. UTF-16 BE с BOM
+        if (bytes.size >= 2 &&
+            bytes[0] == 0xFE.toByte() &&
+            bytes[1] == 0xFF.toByte()
+        ) {
+            return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
+        }
+
+        // 4. Строгая проверка на UTF-8 без BOM
+        return try {
+            val decoder = Charsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+            decoder.decode(ByteBuffer.wrap(bytes)).toString()
+        } catch (e: Exception) {
+            // 5. Откат на Windows-1251 (старая кириллица ANSI в Windows)
+            String(bytes, Charset.forName("windows-1251"))
         }
     }
 

@@ -12,14 +12,14 @@ object SyntaxHighlighter {
     private val COLOR_GREEN = Color.parseColor("#6A8759")
     private val COLOR_ORANGE = Color.parseColor("#CC7832")
 
-    private val LINK_PATTERN = Pattern.compile("(https?://|www\.)[\w\-._~:/?#\[\]@!$&'()*+,;=%]+")
-    private val EMAIL_PATTERN = Pattern.compile("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
-    private val DOUBLE_QUOTE_PATTERN = Pattern.compile(""[^"\r\n]*"")
-    private val SINGLE_QUOTE_PATTERN = Pattern.compile("'[^'\r\n]*'")
+    private val LINK_PATTERN = Pattern.compile("(https?://|www\\.)[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+")
+    private val EMAIL_PATTERN = Pattern.compile("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}")
+    private val DOUBLE_QUOTE_PATTERN = Pattern.compile("\"[^\"\\r\\n]*\"")
+    private val SINGLE_QUOTE_PATTERN = Pattern.compile("'[^'\\r\\n]*'")
     private val ALPHANUMERIC_PATTERN = Pattern.compile(
-        "\b(?:[0-9]+[.-])+[a-zA-Z][a-zA-Z0-9._-]*|\b[a-zA-Z][a-zA-Z0-9._-]*-[0-9]+[a-zA-Z0-9._-]*|\b(?:[a-zA-Z]+[0-9]+|[0-9]+[a-zA-Z]+)[a-zA-Z0-9._-]*"
+        "\\b(?:[0-9]+[.-])+[a-zA-Z][a-zA-Z0-9._-]*|\\b[a-zA-Z][a-zA-Z0-9._-]*-[0-9]+[a-zA-Z0-9._-]*|\\b(?:[a-zA-Z]+[0-9]+|[0-9]+[a-zA-Z]+)[a-zA-Z0-9._-]*"
     )
-    private val NUMERIC_PATTERN = Pattern.compile("\b\d+(?:[./-]\d+)*\b")
+    private val NUMERIC_PATTERN = Pattern.compile("\\b\\d+(?:[./-]\\d+)*\\b")
 
     fun applyHighlight(editable: Editable) {
         val oldSpans = editable.getSpans(0, editable.length, HighlightSpan::class.java)

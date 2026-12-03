@@ -60,6 +60,13 @@
             android:textAllCaps="false"
             android:textColor="#6A8759"
             android:textSize="13sp" />
+        
+        <Button
+            android:id="@+id/btnWrap"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Перенос" />
+
     </LinearLayout>
 
     <View
@@ -68,24 +75,35 @@
         android:background="#393B40" />
 
     <ScrollView
+        android:id="@+id/verticalScroll"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:fillViewport="true">
 
-        <EditText
-            android:id="@+id/etEditor"
+        <HorizontalScrollView
+            android:id="@+id/horizontalScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@null"
-            android:fontFamily="monospace"
-            android:gravity="top|start"
-            android:hint="Введите текст..."
-            android:inputType="textMultiLine|textNoSuggestions"
-            android:lineSpacingExtra="4dp"
-            android:padding="14dp"
-            android:textColor="#BCBEC4"
-            android:textColorHint="#5A5D63"
-            android:textCursorDrawable="@null"
-            android:textSize="14sp" />
+            android:fillViewport="true">
+
+            <com.custom.txtnotepad.LineNumberEditText
+                android:id="@+id/etEditor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@null"
+                android:fontFamily="monospace"
+                android:gravity="top|start"
+                android:hint="Введите текст..."
+                android:inputType="textMultiLine|textNoSuggestions"
+                android:lineSpacingExtra="4dp"
+                android:padding="14dp"
+                android:textColor="#BCBEC4"
+                android:textColorHint="#5A5D63"
+                android:textCursorDrawable="@null"
+                android:textSize="14sp" />
+
+        </HorizontalScrollView>
     </ScrollView>
+
 </LinearLayout>

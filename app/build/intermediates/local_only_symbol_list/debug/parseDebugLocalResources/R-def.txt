@@ -3,7 +3,10 @@ local
 id btnNew
 id btnOpen
 id btnSave
+id btnWrap
 id etEditor
+id horizontalScroll
 id tvFileName
+id verticalScroll
 layout activity_main
 style Theme.CustomTxtNotepad

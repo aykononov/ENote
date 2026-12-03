@@ -3078,6 +3078,7 @@ id bounce
 id btnNew
 id btnOpen
 id btnSave
+id btnWrap
 id buttonPanel
 id cancel_button
 id center
@@ -3179,6 +3180,7 @@ id hideable
 id home
 id homeAsUp
 id honorRequest
+id horizontalScroll
 id icon
 id icon_group
 id ifRoom
@@ -3429,6 +3431,7 @@ id uniform
 id unlabeled
 id up
 id useLogo
+id verticalScroll
 id view_offset_helper
 id view_tree_lifecycle_owner
 id view_tree_on_back_pressed_dispatcher_owner

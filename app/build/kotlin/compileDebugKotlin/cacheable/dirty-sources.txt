@@ -1,2 +1,0 @@
-D:\DEV\PROJECTS\CustomTxtNotepad\app\src\main\java\com\custom\txtnotepad\MainActivity.kt
-D:\DEV\PROJECTS\CustomTxtNotepad\app\src\main\java\com\custom\txtnotepad\SyntaxHighlighter.kt

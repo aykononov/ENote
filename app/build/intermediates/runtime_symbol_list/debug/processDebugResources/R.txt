@@ -3077,6 +3077,7 @@ int id bounce 0x7f080057
 int id btnNew 0x7f080058
 int id btnOpen 0x7f080059
 int id btnSave 0x7f08005a
+int id btnWrap 0x7f0801c8
 int id buttonPanel 0x7f08005b
 int id cancel_button 0x7f08005c
 int id center 0x7f08005d
@@ -3178,6 +3179,7 @@ int id hideable 0x7f0800bc
 int id home 0x7f0800bd
 int id homeAsUp 0x7f0800be
 int id honorRequest 0x7f0800bf
+int id horizontalScroll 0x7f0801c6
 int id icon 0x7f0800c0
 int id icon_group 0x7f0800c1
 int id ifRoom 0x7f0800c2
@@ -3428,6 +3430,7 @@ int id uniform 0x7f0801b6
 int id unlabeled 0x7f0801b7
 int id up 0x7f0801b8
 int id useLogo 0x7f0801b9
+int id verticalScroll 0x7f0801c7
 int id view_offset_helper 0x7f0801ba
 int id view_tree_lifecycle_owner 0x7f0801bb
 int id view_tree_on_back_pressed_dispatcher_owner 0x7f0801bc

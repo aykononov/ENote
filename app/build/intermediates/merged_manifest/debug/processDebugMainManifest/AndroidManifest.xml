@@ -21,6 +21,7 @@
         android:extractNativeLibs="false"
         android:label="TXT Notepad"
         android:supportsRtl="true"
+        android:testOnly="true"
         android:theme="@style/Theme.CustomTxtNotepad" >
         <activity
             android:name="com.custom.txtnotepad.MainActivity"
