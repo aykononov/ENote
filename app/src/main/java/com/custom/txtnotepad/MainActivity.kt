@@ -134,7 +134,7 @@ class MainActivity : AppCompatActivity() {
             addView(input)
         }
 
-        androidx.appcompat.app.AlertDialog.Builder(this)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Сохранить как")
             .setView(container)
             .setPositiveButton("Сохранить") { _, _ ->
@@ -142,12 +142,20 @@ class MainActivity : AppCompatActivity() {
                 val finalName = if (enteredName.contains('.')) enteredName else "$enteredName.txt"
                 createFileLauncher.launch(finalName)
             }
-            .setNegativeButton("Отмена") { dialog, _ ->
-                dialog.dismiss()
+            .setNegativeButton("Отмена") { d, _ ->
+                d.dismiss()
                 etEditor.requestFocus()
             }
-            .show()
+            .create()
+
+        dialog.show()
+
+        // Красим текст кнопок "Сохранить" и "Отмена" в голубой цвет
+        val blueColor = Color.parseColor("#589DF6")
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(blueColor)
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(blueColor)
     }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
