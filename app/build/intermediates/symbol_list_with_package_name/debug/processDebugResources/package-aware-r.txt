@@ -3075,10 +3075,7 @@ id beginning
 id blocking
 id bottom
 id bounce
-id btnNew
-id btnOpen
-id btnSave
-id btnWrap
+id btnFileMenu
 id buttonPanel
 id cancel_button
 id center

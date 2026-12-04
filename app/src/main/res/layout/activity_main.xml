@@ -26,46 +26,10 @@
             android:textStyle="bold" />
 
         <Button
-            android:id="@+id/btnNew"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="10dp"
-            android:text="Новый"
-            android:textAllCaps="false"
-            android:textColor="#589DF6"
-            android:textSize="13sp" />
-
-        <Button
-            android:id="@+id/btnOpen"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="10dp"
-            android:text="Открыть"
-            android:textAllCaps="false"
-            android:textColor="#589DF6"
-            android:textSize="13sp" />
-
-        <Button
-            android:id="@+id/btnSave"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="10dp"
-            android:text="Сохранить"
-            android:textAllCaps="false"
-            android:textColor="#6A8759"
-            android:textSize="13sp" />
-
-        <Button
-            android:id="@+id/btnWrap"
+            android:id="@+id/btnFileMenu"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Перенос" />
+            android:text="Файл" />
 
     </LinearLayout>
 

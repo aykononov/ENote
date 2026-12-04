@@ -1,9 +1,6 @@
 R_DEF: Internal format may change without notice
 local
-id btnNew
-id btnOpen
-id btnSave
-id btnWrap
+id btnFileMenu
 id etEditor
 id horizontalScroll
 id tvFileName

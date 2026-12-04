@@ -6,9 +6,12 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Menu
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.HorizontalScrollView
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,7 +25,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var etEditor: EditText
     private lateinit var tvFileName: TextView
-    private lateinit var btnWrap: Button
+    private lateinit var btnFileMenu: Button
     private lateinit var horizontalScroll: HorizontalScrollView
 
     private var currentUri: Uri? = null
@@ -60,7 +63,7 @@ class MainActivity : AppCompatActivity() {
 
         etEditor = findViewById(R.id.etEditor)
         tvFileName = findViewById(R.id.tvFileName)
-        btnWrap = findViewById(R.id.btnWrap)
+        btnFileMenu = findViewById(R.id.btnFileMenu)
         horizontalScroll = findViewById(R.id.horizontalScroll)
 
         val prefs = getSharedPreferences("notepad_prefs", MODE_PRIVATE)
@@ -72,17 +75,9 @@ class MainActivity : AppCompatActivity() {
             isHighlighting = false
         }
 
-        // Настройка переноса строк (Word Wrap)
+        // Восстанавливаем настройку переноса строк
         val savedWrap = prefs.getBoolean("word_wrap", true)
         applyWordWrap(savedWrap)
-
-        btnWrap.setOnClickListener {
-            val newState = !isWordWrap
-            applyWordWrap(newState)
-            prefs.edit().putBoolean("word_wrap", newState).apply()
-            val msg = if (newState) "Перенос строк: ВКЛ" else "Перенос строк: ВЫКЛ"
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-        }
 
         etEditor.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -94,34 +89,67 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        findViewById<Button>(R.id.btnNew).setOnClickListener {
-            currentUri = null
-            tvFileName.text = "note.txt"
-            etEditor.setText("")
+        // Открытие выпадающего меню при нажатии на кнопку "Файл"
+        btnFileMenu.setOnClickListener {
+            showFilePopupMenu(prefs)
         }
+    }
 
-        findViewById<Button>(R.id.btnOpen).setOnClickListener {
-            openFileLauncher.launch(arrayOf("text/plain", "*/*"))
-        }
+    private fun showFilePopupMenu(prefs: android.content.SharedPreferences) {
+        val popup = PopupMenu(this, btnFileMenu)
+        popup.menu.add(Menu.NONE, 1, 1, "Новый")
+        popup.menu.add(Menu.NONE, 2, 2, "Открыть")
+        popup.menu.add(Menu.NONE, 3, 3, "Сохранить")
+        popup.menu.add(Menu.NONE, 4, 4, "Сохранить как...")
 
-        findViewById<Button>(R.id.btnSave).setOnClickListener {
-            val uri = currentUri
-            if (uri != null) {
-                writeTextToUri(uri)
-            } else {
-                createFileLauncher.launch("note.txt")
+        val wrapItem = popup.menu.add(Menu.NONE, 5, 5, "Перенос строк")
+        wrapItem.isCheckable = true
+        wrapItem.isChecked = isWordWrap
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> {
+                    currentUri = null
+                    tvFileName.text = "note.txt"
+                    etEditor.setText("")
+                    true
+                }
+                2 -> {
+                    openFileLauncher.launch(arrayOf("text/plain", "*/*"))
+                    true
+                }
+                3 -> {
+                    val uri = currentUri
+                    if (uri != null) {
+                        writeTextToUri(uri)
+                    } else {
+                        createFileLauncher.launch("note.txt")
+                    }
+                    true
+                }
+                4 -> {
+                    val defaultName = tvFileName.text.toString().ifBlank { "note.txt" }
+                    createFileLauncher.launch(defaultName)
+                    true
+                }
+                5 -> {
+                    val newState = !isWordWrap
+                    applyWordWrap(newState)
+                    prefs.edit().putBoolean("word_wrap", newState).apply()
+                    true
+                }
+                else -> false
             }
         }
+        popup.show()
     }
 
     private fun applyWordWrap(wrap: Boolean) {
         isWordWrap = wrap
-        btnWrap.alpha = if (wrap) 1.0f else 0.5f
 
         etEditor.post {
             val params = etEditor.layoutParams
             if (wrap) {
-                // Ограничиваем ширину редактора видимой шириной контейнера
                 val containerWidth = horizontalScroll.width.takeIf { it > 0 }
                     ?: resources.displayMetrics.widthPixels
                 params.width = containerWidth
@@ -130,8 +158,7 @@ class MainActivity : AppCompatActivity() {
                 horizontalScroll.isFillViewport = true
                 horizontalScroll.scrollTo(0, 0)
             } else {
-                // Разрешаем редактору растягиваться вправо без ограничений
-                params.width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                params.width = ViewGroup.LayoutParams.WRAP_CONTENT
                 etEditor.maxWidth = Int.MAX_VALUE
                 etEditor.setHorizontallyScrolling(true)
                 horizontalScroll.isFillViewport = false
@@ -141,7 +168,6 @@ class MainActivity : AppCompatActivity() {
             etEditor.invalidate()
         }
     }
-
 
     override fun onPause() {
         super.onPause()

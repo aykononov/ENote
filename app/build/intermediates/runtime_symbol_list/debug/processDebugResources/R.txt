@@ -3074,10 +3074,7 @@ int id beginning 0x7f080054
 int id blocking 0x7f080055
 int id bottom 0x7f080056
 int id bounce 0x7f080057
-int id btnNew 0x7f080058
-int id btnOpen 0x7f080059
-int id btnSave 0x7f08005a
-int id btnWrap 0x7f0801c8
+int id btnFileMenu 0x7f0801c9
 int id buttonPanel 0x7f08005b
 int id cancel_button 0x7f08005c
 int id center 0x7f08005d
