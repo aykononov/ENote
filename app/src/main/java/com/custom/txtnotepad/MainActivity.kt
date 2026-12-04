@@ -113,8 +113,40 @@ class MainActivity : AppCompatActivity() {
     ) { uri: Uri? ->
         if (uri != null) {
             currentUri = uri
+            currentRealFile = resolveRealFileFromUri(uri)
             writeTextToUri(uri)
+        } else {
+            // Возвращаем фокус обратно в текст блокнота при отмене
+            etEditor.requestFocus()
         }
+    }
+
+    private fun showSaveAsDialog() {
+        val input = EditText(this).apply {
+            setText(currentFileName)
+            setSelection(text.length)
+            setSingleLine(true)
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 8)
+            addView(input)
+        }
+
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Сохранить как")
+            .setView(container)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val enteredName = input.text.toString().trim().ifBlank { "note.txt" }
+                val finalName = if (enteredName.contains('.')) enteredName else "$enteredName.txt"
+                createFileLauncher.launch(finalName)
+            }
+            .setNegativeButton("Отмена") { dialog, _ ->
+                dialog.dismiss()
+                etEditor.requestFocus()
+            }
+            .show()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -458,10 +490,9 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 4 -> {
-                    createFileLauncher.launch(currentFileName)
+                    showSaveAsDialog()
                     true
                 }
-
 
                 8 -> {
                     searchPanel.visibility = View.VISIBLE
