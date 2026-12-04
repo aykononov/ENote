@@ -55,6 +55,36 @@ class MainActivity : AppCompatActivity() {
 
     private val availableFontSizes = listOf(10f, 12f, 14f, 16f, 18f, 20f, 24f)
 
+    private data class FontOption(val title: String, val typeface: android.graphics.Typeface)
+
+    private val availableFonts = listOf(
+        FontOption("Monospace (код)", android.graphics.Typeface.MONOSPACE),
+        FontOption("Monospace жирный", android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)),
+        FontOption("Sans-serif (обычный)", android.graphics.Typeface.SANS_SERIF),
+        FontOption("Serif (с засечками)", android.graphics.Typeface.SERIF)
+    )
+
+    private var currentFontIndex = 0
+
+
+    private data class BgTheme(
+        val title: String,
+        val bgHex: String,
+        val textHex: String,
+        val hintHex: String,
+        val lineNumHex: String,
+        val dividerHex: String
+    )
+
+    private val availableBgThemes = listOf(
+        BgTheme("Тёмный", "#1E1F22", "#BCBEC4", "#5A5D63", "#606366", "#3C3F41"),
+        BgTheme("Чёрный", "#000000", "#D4D4D4", "#555555", "#5A5A5A", "#2A2A2A"),
+        BgTheme("Сепия", "#F4ECD8", "#3B3228", "#8C7D6B", "#8C7D6B", "#D8CCB4"),
+        BgTheme("Светлый", "#FFFFFF", "#1F2328", "#8C959F", "#8C959F", "#D0D7DE")
+    )
+
+    private var currentBgIndex = 0
+
     private val handler = Handler(Looper.getMainLooper())
     private val highlightRunnable = Runnable {
         isHighlighting = true
@@ -109,6 +139,14 @@ class MainActivity : AppCompatActivity() {
         val savedWrap = prefs.getBoolean("word_wrap", true)
         applyWordWrap(savedWrap)
 
+        // Восстанавливаем цвет фона
+        val savedBgIndex = prefs.getInt("bg_theme_index", 0).coerceIn(availableBgThemes.indices)
+        applyEditorBackground(savedBgIndex)
+        // Восстановление стиля шрифта
+        val savedFontIndex = prefs.getInt("font_family_index", 0).coerceIn(availableFonts.indices)
+        applyFontFamily(savedFontIndex)
+
+
         etEditor.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -127,6 +165,7 @@ class MainActivity : AppCompatActivity() {
 
         handleIncomingIntent(intent)
     }
+
     private fun setupSearchControls() {
         etSearchQuery.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -146,7 +185,8 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnPrevMatch).setOnClickListener {
             if (searchMatches.isNotEmpty()) {
-                currentMatchIndex = if (currentMatchIndex - 1 < 0) searchMatches.size - 1 else currentMatchIndex - 1
+                currentMatchIndex =
+                    if (currentMatchIndex - 1 < 0) searchMatches.size - 1 else currentMatchIndex - 1
                 updateSearchMatches(jumpToCurrent = true)
             }
         }
@@ -197,7 +237,8 @@ class MainActivity : AppCompatActivity() {
             var index = text.indexOf(query, 0, ignoreCase = true)
             while (index >= 0) {
                 searchMatches.add(index until (index + query.length))
-                index = text.indexOf(query, index + query.length.coerceAtLeast(1), ignoreCase = true)
+                index =
+                    text.indexOf(query, index + query.length.coerceAtLeast(1), ignoreCase = true)
             }
         }
 
@@ -264,6 +305,7 @@ class MainActivity : AppCompatActivity() {
                     incomingIntent.getParcelableExtra(Intent.EXTRA_STREAM)
                 }
             }
+
             else -> null
         }
 
@@ -285,13 +327,39 @@ class MainActivity : AppCompatActivity() {
         wrapItem.isCheckable = true
         wrapItem.isChecked = isWordWrap
 
-        val fontSubMenu = popup.menu.addSubMenu(Menu.NONE, 6, 7, "Размер шрифта (${currentFontSizeSp.toInt()} sp)")
+        val fontSubMenu = popup.menu.addSubMenu(
+            Menu.NONE,
+            6,
+            7,
+            "Размер шрифта (${currentFontSizeSp.toInt()} sp)"
+        )
+
+        val familySubMenu = popup.menu.addSubMenu(Menu.NONE, 10, 8, "Шрифт")
+
+        availableFonts.forEachIndexed { index, font ->
+            val itemId = 300 + index
+            val fontItem = familySubMenu.add(3, itemId, index, font.title)
+            fontItem.isCheckable = true
+            fontItem.isChecked = (index == currentFontIndex)
+        }
+
+        familySubMenu.setGroupCheckable(3, true, true)
+
         availableFontSizes.forEachIndexed { index, sizeSp ->
             val itemId = 100 + index
             val sizeItem = fontSubMenu.add(1, itemId, index, "${sizeSp.toInt()} sp")
             sizeItem.isCheckable = true
             sizeItem.isChecked = (sizeSp == currentFontSizeSp)
         }
+        val bgSubMenu = popup.menu.addSubMenu(Menu.NONE, 9, 8, "Тема")
+        availableBgThemes.forEachIndexed { index, theme ->
+            val itemId = 200 + index
+            val bgItem = bgSubMenu.add(2, itemId, index, theme.title)
+            bgItem.isCheckable = true
+            bgItem.isChecked = (index == currentBgIndex)
+        }
+        bgSubMenu.setGroupCheckable(2, true, true)
+
         fontSubMenu.setGroupCheckable(1, true, true)
 
         popup.menu.add(Menu.NONE, 7, 8, "Выход")
@@ -304,10 +372,12 @@ class MainActivity : AppCompatActivity() {
                     etEditor.setText("")
                     true
                 }
+
                 2 -> {
                     openFileLauncher.launch(arrayOf("text/plain", "*/*"))
                     true
                 }
+
                 3 -> {
                     val uri = currentUri
                     if (uri != null) {
@@ -317,33 +387,53 @@ class MainActivity : AppCompatActivity() {
                     }
                     true
                 }
+
                 4 -> {
                     val defaultName = tvFileName.text.toString().ifBlank { "note.txt" }
                     createFileLauncher.launch(defaultName)
                     true
                 }
+
                 8 -> {
                     searchPanel.visibility = View.VISIBLE
                     etSearchQuery.requestFocus()
                     updateSearchMatches(jumpToCurrent = true)
                     true
                 }
+
                 5 -> {
                     val newState = !isWordWrap
                     applyWordWrap(newState)
                     prefs.edit().putBoolean("word_wrap", newState).apply()
                     true
                 }
+
                 in 100 until (100 + availableFontSizes.size) -> {
                     val selectedSize = availableFontSizes[item.itemId - 100]
                     applyFontSize(selectedSize)
                     prefs.edit().putFloat("font_size", selectedSize).apply()
                     true
                 }
+
                 7 -> {
                     finishAndRemoveTask()
                     true
                 }
+
+                in 200 until (200 + availableBgThemes.size) -> {
+                    val selectedIndex = item.itemId - 200
+                    applyEditorBackground(selectedIndex)
+                    prefs.edit().putInt("bg_theme_index", selectedIndex).apply()
+                    true
+                }
+
+                in 300 until (300 + availableFonts.size) -> {
+                    val selectedIndex = item.itemId - 300
+                    applyFontFamily(selectedIndex)
+                    prefs.edit().putInt("font_family_index", selectedIndex).apply()
+                    true
+                }
+
                 else -> false
             }
         }
@@ -355,6 +445,30 @@ class MainActivity : AppCompatActivity() {
         etEditor.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
         etEditor.requestLayout()
         etEditor.invalidate()
+    }
+
+    private fun applyFontFamily(index: Int) {
+        currentFontIndex = index
+        etEditor.typeface = availableFonts[index].typeface
+        etEditor.requestLayout()
+        etEditor.invalidate()
+    }
+
+    private fun applyEditorBackground(index: Int) {
+        currentBgIndex = index
+        val theme = availableBgThemes[index]
+        val bgColor = Color.parseColor(theme.bgHex)
+
+        verticalScroll.setBackgroundColor(bgColor)
+        horizontalScroll.setBackgroundColor(bgColor)
+        etEditor.setBackgroundColor(bgColor)
+        etEditor.setTextColor(Color.parseColor(theme.textHex))
+        etEditor.setHintTextColor(Color.parseColor(theme.hintHex))
+
+        (etEditor as? LineNumberEditText)?.updateGutterColors(
+            numberColor = Color.parseColor(theme.lineNumHex),
+            dividerColor = Color.parseColor(theme.dividerHex)
+        )
     }
 
     private fun applyWordWrap(wrap: Boolean) {
@@ -416,7 +530,11 @@ class MainActivity : AppCompatActivity() {
                 tvFileName.text = getFileNameFromUri(uri)
             }
         } catch (e: Exception) {
-            Toast.makeText(this, "Ошибка: ${e.javaClass.simpleName}: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this,
+                "Ошибка: ${e.javaClass.simpleName}: ${e.message}",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 

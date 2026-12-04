@@ -29,7 +29,9 @@
             android:id="@+id/btnFileMenu"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Файл" />
+            android:backgroundTint="#3C3F41"
+            android:text="Меню"
+            android:textColor="#BCBEC4" />
 
     </LinearLayout>
 

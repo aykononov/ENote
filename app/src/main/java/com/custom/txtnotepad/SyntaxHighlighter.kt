@@ -8,10 +8,9 @@ import java.util.regex.Pattern
 
 object SyntaxHighlighter {
 
-    private val COLOR_BLUE = Color.parseColor("#589DF6")
-    private val COLOR_GREEN = Color.parseColor("#6A8759")
-    private val COLOR_ORANGE = Color.parseColor("#CC7832")
-
+    private val COLOR_BLUE = Color.parseColor("#50BFFF")
+    private val COLOR_GREEN = Color.parseColor("#7AFFBA")
+    private val COLOR_ORANGE = Color.parseColor("#F4766E")
     private val LINK_PATTERN = Pattern.compile("(https?://|www\\.)[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+")
     private val EMAIL_PATTERN = Pattern.compile("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}")
     private val DOUBLE_QUOTE_PATTERN = Pattern.compile("\"[^\"]*\"")

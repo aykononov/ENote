@@ -82,4 +82,10 @@ class LineNumberEditText @JvmOverloads constructor(
 
         super.onDraw(canvas)
     }
+
+    fun updateGutterColors(numberColor: Int, dividerColor: Int) {
+        linePaint.color = numberColor
+        dividerPaint.color = dividerColor
+        invalidate()
+    }
 }
