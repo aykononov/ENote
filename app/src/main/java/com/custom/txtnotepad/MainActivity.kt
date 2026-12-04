@@ -8,6 +8,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.widget.Button
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,8 +22,12 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var etEditor: EditText
     private lateinit var tvFileName: TextView
+    private lateinit var btnWrap: Button
+    private lateinit var horizontalScroll: HorizontalScrollView
+
     private var currentUri: Uri? = null
     private var isHighlighting = false
+    private var isWordWrap = true
 
     private val handler = Handler(Looper.getMainLooper())
     private val highlightRunnable = Runnable {
@@ -55,6 +60,8 @@ class MainActivity : AppCompatActivity() {
 
         etEditor = findViewById(R.id.etEditor)
         tvFileName = findViewById(R.id.tvFileName)
+        btnWrap = findViewById(R.id.btnWrap)
+        horizontalScroll = findViewById(R.id.horizontalScroll)
 
         val prefs = getSharedPreferences("notepad_prefs", MODE_PRIVATE)
         val savedDraft = prefs.getString("draft_text", "") ?: ""
@@ -63,6 +70,18 @@ class MainActivity : AppCompatActivity() {
             etEditor.setText(savedDraft)
             SyntaxHighlighter.applyHighlight(etEditor.text)
             isHighlighting = false
+        }
+
+        // Настройка переноса строк (Word Wrap)
+        val savedWrap = prefs.getBoolean("word_wrap", true)
+        applyWordWrap(savedWrap)
+
+        btnWrap.setOnClickListener {
+            val newState = !isWordWrap
+            applyWordWrap(newState)
+            prefs.edit().putBoolean("word_wrap", newState).apply()
+            val msg = if (newState) "Перенос строк: ВКЛ" else "Перенос строк: ВЫКЛ"
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
 
         etEditor.addTextChangedListener(object : TextWatcher {
@@ -95,6 +114,35 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun applyWordWrap(wrap: Boolean) {
+        isWordWrap = wrap
+        btnWrap.alpha = if (wrap) 1.0f else 0.5f
+
+        etEditor.post {
+            val params = etEditor.layoutParams
+            if (wrap) {
+                // Ограничиваем ширину редактора видимой шириной контейнера
+                val containerWidth = horizontalScroll.width.takeIf { it > 0 }
+                    ?: resources.displayMetrics.widthPixels
+                params.width = containerWidth
+                etEditor.maxWidth = containerWidth
+                etEditor.setHorizontallyScrolling(false)
+                horizontalScroll.isFillViewport = true
+                horizontalScroll.scrollTo(0, 0)
+            } else {
+                // Разрешаем редактору растягиваться вправо без ограничений
+                params.width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                etEditor.maxWidth = Int.MAX_VALUE
+                etEditor.setHorizontallyScrolling(true)
+                horizontalScroll.isFillViewport = false
+            }
+            etEditor.layoutParams = params
+            etEditor.requestLayout()
+            etEditor.invalidate()
+        }
+    }
+
+
     override fun onPause() {
         super.onPause()
         getSharedPreferences("notepad_prefs", MODE_PRIVATE)
@@ -122,7 +170,6 @@ class MainActivity : AppCompatActivity() {
     private fun decodeTextAuto(bytes: ByteArray): String {
         if (bytes.isEmpty()) return ""
 
-        // 1. UTF-8 с BOM
         if (bytes.size >= 3 &&
             bytes[0] == 0xEF.toByte() &&
             bytes[1] == 0xBB.toByte() &&
@@ -131,7 +178,6 @@ class MainActivity : AppCompatActivity() {
             return String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
         }
 
-        // 2. UTF-16 LE с BOM (стандартный "Юникод" в Блокноте Windows)
         if (bytes.size >= 2 &&
             bytes[0] == 0xFF.toByte() &&
             bytes[1] == 0xFE.toByte()
@@ -139,7 +185,6 @@ class MainActivity : AppCompatActivity() {
             return String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
         }
 
-        // 3. UTF-16 BE с BOM
         if (bytes.size >= 2 &&
             bytes[0] == 0xFE.toByte() &&
             bytes[1] == 0xFF.toByte()
@@ -147,14 +192,12 @@ class MainActivity : AppCompatActivity() {
             return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
         }
 
-        // 4. Строгая проверка на UTF-8 без BOM
         return try {
             val decoder = Charsets.UTF_8.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
             decoder.decode(ByteBuffer.wrap(bytes)).toString()
         } catch (e: Exception) {
-            // 5. Откат на Windows-1251 (старая кириллица ANSI в Windows)
             String(bytes, Charset.forName("windows-1251"))
         }
     }
