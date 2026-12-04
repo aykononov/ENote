@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.TypedValue
 import android.view.Menu
 import android.view.ViewGroup
 import android.widget.Button
@@ -31,6 +32,9 @@ class MainActivity : AppCompatActivity() {
     private var currentUri: Uri? = null
     private var isHighlighting = false
     private var isWordWrap = true
+    private var currentFontSizeSp = 14f
+
+    private val availableFontSizes = listOf(10f, 12f, 14f, 16f, 18f, 20f, 24f)
 
     private val handler = Handler(Looper.getMainLooper())
     private val highlightRunnable = Runnable {
@@ -75,6 +79,10 @@ class MainActivity : AppCompatActivity() {
             isHighlighting = false
         }
 
+        // Восстанавливаем размер шрифта (по умолчанию 14sp)
+        val savedFontSize = prefs.getFloat("font_size", 14f)
+        applyFontSize(savedFontSize)
+
         // Восстанавливаем настройку переноса строк
         val savedWrap = prefs.getBoolean("word_wrap", true)
         applyWordWrap(savedWrap)
@@ -89,7 +97,6 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // Открытие выпадающего меню при нажатии на кнопку "Файл"
         btnFileMenu.setOnClickListener {
             showFilePopupMenu(prefs)
         }
@@ -105,6 +112,16 @@ class MainActivity : AppCompatActivity() {
         val wrapItem = popup.menu.add(Menu.NONE, 5, 5, "Перенос строк")
         wrapItem.isCheckable = true
         wrapItem.isChecked = isWordWrap
+
+        // Подменю выбора размера шрифта
+        val fontSubMenu = popup.menu.addSubMenu(Menu.NONE, 6, 6, "Размер шрифта (${currentFontSizeSp.toInt()} sp)")
+        availableFontSizes.forEachIndexed { index, sizeSp ->
+            val itemId = 100 + index
+            val sizeItem = fontSubMenu.add(1, itemId, index, "${sizeSp.toInt()} sp")
+            sizeItem.isCheckable = true
+            sizeItem.isChecked = (sizeSp == currentFontSizeSp)
+        }
+        fontSubMenu.setGroupCheckable(1, true, true)
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -138,10 +155,23 @@ class MainActivity : AppCompatActivity() {
                     prefs.edit().putBoolean("word_wrap", newState).apply()
                     true
                 }
+                in 100 until (100 + availableFontSizes.size) -> {
+                    val selectedSize = availableFontSizes[item.itemId - 100]
+                    applyFontSize(selectedSize)
+                    prefs.edit().putFloat("font_size", selectedSize).apply()
+                    true
+                }
                 else -> false
             }
         }
         popup.show()
+    }
+
+    private fun applyFontSize(sizeSp: Float) {
+        currentFontSizeSp = sizeSp
+        etEditor.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+        etEditor.requestLayout()
+        etEditor.invalidate()
     }
 
     private fun applyWordWrap(wrap: Boolean) {
