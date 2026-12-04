@@ -33,6 +33,114 @@
 
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/searchPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#2B2D30"
+        android:orientation="vertical"
+        android:padding="6dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etSearchQuery"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="#1E1F22"
+                android:hint="Найти..."
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:paddingHorizontal="8dp"
+                android:singleLine="true"
+                android:textColor="#BCBEC4"
+                android:textColorHint="#6F737A"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvMatchCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="6dp"
+                android:text="0/0"
+                android:textColor="#868A91"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnPrevMatch"
+                android:layout_width="40dp"
+                android:layout_height="38dp"
+                android:padding="0dp"
+                android:text="▲"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnNextMatch"
+                android:layout_width="40dp"
+                android:layout_height="38dp"
+                android:padding="0dp"
+                android:text="▼"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnCloseSearch"
+                android:layout_width="40dp"
+                android:layout_height="38dp"
+                android:padding="0dp"
+                android:text="✕"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etReplaceQuery"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="#1E1F22"
+                android:hint="Заменить на..."
+                android:inputType="text"
+                android:paddingHorizontal="8dp"
+                android:singleLine="true"
+                android:textColor="#BCBEC4"
+                android:textColorHint="#6F737A"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnReplaceOne"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginStart="4dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="Зам."
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnReplaceAll"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginStart="4dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="Все"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"

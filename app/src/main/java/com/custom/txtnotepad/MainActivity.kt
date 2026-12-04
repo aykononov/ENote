@@ -1,6 +1,7 @@
 package com.custom.txtnotepad
 
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -8,14 +9,19 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
 import android.text.Editable
+import android.text.Spannable
 import android.text.TextWatcher
+import android.text.style.BackgroundColorSpan
 import android.util.TypedValue
 import android.view.Menu
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,6 +37,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvFileName: TextView
     private lateinit var btnFileMenu: Button
     private lateinit var horizontalScroll: HorizontalScrollView
+    private lateinit var verticalScroll: ScrollView
+
+    // Элементы поиска и замены
+    private lateinit var searchPanel: LinearLayout
+    private lateinit var etSearchQuery: EditText
+    private lateinit var etReplaceQuery: EditText
+    private lateinit var tvMatchCount: TextView
+
+    private val searchMatches = mutableListOf<IntRange>()
+    private var currentMatchIndex = -1
 
     private var currentUri: Uri? = null
     private var isHighlighting = false
@@ -43,6 +59,9 @@ class MainActivity : AppCompatActivity() {
     private val highlightRunnable = Runnable {
         isHighlighting = true
         SyntaxHighlighter.applyHighlight(etEditor.text)
+        if (searchPanel.visibility == View.VISIBLE) {
+            updateSearchMatches(jumpToCurrent = false)
+        }
         isHighlighting = false
     }
 
@@ -72,17 +91,21 @@ class MainActivity : AppCompatActivity() {
         tvFileName = findViewById(R.id.tvFileName)
         btnFileMenu = findViewById(R.id.btnFileMenu)
         horizontalScroll = findViewById(R.id.horizontalScroll)
+        verticalScroll = findViewById(R.id.verticalScroll)
+
+        searchPanel = findViewById(R.id.searchPanel)
+        etSearchQuery = findViewById(R.id.etSearchQuery)
+        etReplaceQuery = findViewById(R.id.etReplaceQuery)
+        tvMatchCount = findViewById(R.id.tvMatchCount)
 
         val prefs = getSharedPreferences("notepad_prefs", MODE_PRIVATE)
         if (prefs.contains("draft_text")) {
             prefs.edit().remove("draft_text").apply()
         }
 
-        // Восстанавливаем размер шрифта
         val savedFontSize = prefs.getFloat("font_size", 14f)
         applyFontSize(savedFontSize)
 
-        // Восстанавливаем настройку переноса строк
         val savedWrap = prefs.getBoolean("word_wrap", true)
         applyWordWrap(savedWrap)
 
@@ -96,13 +119,131 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        setupSearchControls()
+
         btnFileMenu.setOnClickListener {
             showFilePopupMenu(prefs)
         }
 
-        // Открываем файл, переданный из проводника или другого приложения
         handleIncomingIntent(intent)
     }
+    private fun setupSearchControls() {
+        etSearchQuery.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                currentMatchIndex = 0
+                updateSearchMatches(jumpToCurrent = true)
+            }
+        })
+
+        findViewById<Button>(R.id.btnNextMatch).setOnClickListener {
+            if (searchMatches.isNotEmpty()) {
+                currentMatchIndex = (currentMatchIndex + 1) % searchMatches.size
+                updateSearchMatches(jumpToCurrent = true)
+            }
+        }
+
+        findViewById<Button>(R.id.btnPrevMatch).setOnClickListener {
+            if (searchMatches.isNotEmpty()) {
+                currentMatchIndex = if (currentMatchIndex - 1 < 0) searchMatches.size - 1 else currentMatchIndex - 1
+                updateSearchMatches(jumpToCurrent = true)
+            }
+        }
+
+        findViewById<Button>(R.id.btnReplaceOne).setOnClickListener {
+            if (searchMatches.isEmpty() || currentMatchIndex !in searchMatches.indices) return@setOnClickListener
+            val range = searchMatches[currentMatchIndex]
+            val replacement = etReplaceQuery.text.toString()
+            etEditor.text.replace(range.first, range.last + 1, replacement)
+            updateSearchMatches(jumpToCurrent = true)
+        }
+
+        findViewById<Button>(R.id.btnReplaceAll).setOnClickListener {
+            val query = etSearchQuery.text.toString()
+            if (query.isEmpty() || searchMatches.isEmpty()) return@setOnClickListener
+            val replacement = etReplaceQuery.text.toString()
+            val count = searchMatches.size
+            val newText = etEditor.text.toString().replace(query, replacement, ignoreCase = true)
+            etEditor.setText(newText)
+            SyntaxHighlighter.applyHighlight(etEditor.text)
+            updateSearchMatches(jumpToCurrent = false)
+            Toast.makeText(this, "Заменено совпадений: $count", Toast.LENGTH_SHORT).show()
+        }
+
+        findViewById<Button>(R.id.btnCloseSearch).setOnClickListener {
+            searchPanel.visibility = View.GONE
+            clearSearchSpans()
+        }
+    }
+
+    private fun clearSearchSpans() {
+        val editable = etEditor.text
+        val oldSpans = editable.getSpans(0, editable.length, SearchHighlightSpan::class.java)
+        for (span in oldSpans) {
+            editable.removeSpan(span)
+        }
+    }
+
+    private fun updateSearchMatches(jumpToCurrent: Boolean) {
+        isHighlighting = true
+        clearSearchSpans()
+        searchMatches.clear()
+
+        val query = etSearchQuery.text.toString()
+        val text = etEditor.text.toString()
+
+        if (query.isNotEmpty()) {
+            var index = text.indexOf(query, 0, ignoreCase = true)
+            while (index >= 0) {
+                searchMatches.add(index until (index + query.length))
+                index = text.indexOf(query, index + query.length.coerceAtLeast(1), ignoreCase = true)
+            }
+        }
+
+        if (searchMatches.isEmpty()) {
+            currentMatchIndex = -1
+            tvMatchCount.text = "0/0"
+            isHighlighting = false
+            return
+        }
+
+        if (currentMatchIndex !in searchMatches.indices) {
+            currentMatchIndex = 0
+        }
+
+        tvMatchCount.text = "${currentMatchIndex + 1}/${searchMatches.size}"
+
+        val editable = etEditor.text
+        searchMatches.forEachIndexed { idx, range ->
+            val bgColor = if (idx == currentMatchIndex) {
+                Color.parseColor("#80D97706") // Яркий оранжевый для текущего совпадения
+            } else {
+                Color.parseColor("#4D589DF6") // Синий для остальных совпадений
+            }
+            editable.setSpan(
+                SearchHighlightSpan(bgColor),
+                range.first,
+                range.last + 1,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+
+        if (jumpToCurrent) {
+            val activeRange = searchMatches[currentMatchIndex]
+            etEditor.setSelection(activeRange.first, activeRange.last + 1)
+            val layout = etEditor.layout
+            if (layout != null) {
+                val line = layout.getLineForOffset(activeRange.first)
+                val targetY = (layout.getLineTop(line) - 120).coerceAtLeast(0)
+                verticalScroll.smoothScrollTo(0, targetY)
+            }
+        }
+
+        isHighlighting = false
+    }
+
+    private class SearchHighlightSpan(color: Int) : BackgroundColorSpan(color)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -138,12 +279,13 @@ class MainActivity : AppCompatActivity() {
         popup.menu.add(Menu.NONE, 2, 2, "Открыть")
         popup.menu.add(Menu.NONE, 3, 3, "Сохранить")
         popup.menu.add(Menu.NONE, 4, 4, "Сохранить как...")
+        popup.menu.add(Menu.NONE, 8, 5, "Поиск и замена")
 
-        val wrapItem = popup.menu.add(Menu.NONE, 5, 5, "Перенос строк")
+        val wrapItem = popup.menu.add(Menu.NONE, 5, 6, "Перенос строк")
         wrapItem.isCheckable = true
         wrapItem.isChecked = isWordWrap
 
-        val fontSubMenu = popup.menu.addSubMenu(Menu.NONE, 6, 6, "Размер шрифта (${currentFontSizeSp.toInt()} sp)")
+        val fontSubMenu = popup.menu.addSubMenu(Menu.NONE, 6, 7, "Размер шрифта (${currentFontSizeSp.toInt()} sp)")
         availableFontSizes.forEachIndexed { index, sizeSp ->
             val itemId = 100 + index
             val sizeItem = fontSubMenu.add(1, itemId, index, "${sizeSp.toInt()} sp")
@@ -152,7 +294,7 @@ class MainActivity : AppCompatActivity() {
         }
         fontSubMenu.setGroupCheckable(1, true, true)
 
-        popup.menu.add(Menu.NONE, 7, 7, "Выход")
+        popup.menu.add(Menu.NONE, 7, 8, "Выход")
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -178,6 +320,12 @@ class MainActivity : AppCompatActivity() {
                 4 -> {
                     val defaultName = tvFileName.text.toString().ifBlank { "note.txt" }
                     createFileLauncher.launch(defaultName)
+                    true
+                }
+                8 -> {
+                    searchPanel.visibility = View.VISIBLE
+                    etSearchQuery.requestFocus()
+                    updateSearchMatches(jumpToCurrent = true)
                     true
                 }
                 5 -> {
