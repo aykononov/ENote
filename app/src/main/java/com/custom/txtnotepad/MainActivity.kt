@@ -1,9 +1,12 @@
 package com.custom.txtnotepad
 
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.OpenableColumns
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.TypedValue
@@ -95,6 +98,37 @@ class MainActivity : AppCompatActivity() {
 
         btnFileMenu.setOnClickListener {
             showFilePopupMenu(prefs)
+        }
+
+        // Открываем файл, переданный из проводника или другого приложения
+        handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(incomingIntent: Intent?) {
+        if (incomingIntent == null) return
+
+        val uri: Uri? = when (incomingIntent.action) {
+            Intent.ACTION_VIEW -> incomingIntent.data
+            Intent.ACTION_SEND -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    incomingIntent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    incomingIntent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+            }
+            else -> null
+        }
+
+        if (uri != null) {
+            currentUri = uri
+            readTextFromUri(uri)
         }
     }
 
@@ -200,19 +234,41 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun getFileNameFromUri(uri: Uri): String {
+        if (uri.scheme == "content") {
+            contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex >= 0) {
+                        val displayName = cursor.getString(nameIndex)
+                        if (!displayName.isNullOrBlank()) {
+                            return displayName
+                        }
+                    }
+                }
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/') ?: "file.txt"
+    }
+
     private fun readTextFromUri(uri: Uri) {
         try {
-            contentResolver.openInputStream(uri)?.use { inputStream ->
-                val bytes = inputStream.readBytes()
+            val inputStream = contentResolver.openInputStream(uri)
+            if (inputStream == null) {
+                Toast.makeText(this, "Не удалось получить поток файла", Toast.LENGTH_LONG).show()
+                return
+            }
+            inputStream.use { stream ->
+                val bytes = stream.readBytes()
                 val content = decodeTextAuto(bytes)
                 isHighlighting = true
                 etEditor.setText(content)
                 SyntaxHighlighter.applyHighlight(etEditor.text)
                 isHighlighting = false
-                tvFileName.text = uri.lastPathSegment?.substringAfterLast('/') ?: "file.txt"
+                tvFileName.text = getFileNameFromUri(uri)
             }
         } catch (e: Exception) {
-            Toast.makeText(this, "Ошибка открытия файла", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Ошибка: ${e.javaClass.simpleName}: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -258,7 +314,7 @@ class MainActivity : AppCompatActivity() {
                     writer.write(etEditor.text.toString())
                 }
             }
-            tvFileName.text = uri.lastPathSegment?.substringAfterLast('/') ?: "note.txt"
+            tvFileName.text = getFileNameFromUri(uri)
             Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Ошибка сохранения файла", Toast.LENGTH_SHORT).show()
