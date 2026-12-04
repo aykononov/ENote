@@ -49,6 +49,10 @@ class MainActivity : AppCompatActivity() {
     private var currentMatchIndex = -1
 
     private var currentUri: Uri? = null
+    private var currentRealFile: java.io.File? = null
+
+    private var currentFileName = "note.txt"
+    private var isModified = false
     private var isHighlighting = false
     private var isWordWrap = true
     private var currentFontSizeSp = 14f
@@ -152,6 +156,10 @@ class MainActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 if (isHighlighting) return
+                if (!isModified) {
+                    isModified = true
+                    updateFileNameTitle()
+                }
                 handler.removeCallbacks(highlightRunnable)
                 handler.postDelayed(highlightRunnable, 120)
             }
@@ -162,8 +170,64 @@ class MainActivity : AppCompatActivity() {
         btnFileMenu.setOnClickListener {
             showFilePopupMenu(prefs)
         }
-
+        checkAndRequestStoragePermission()
         handleIncomingIntent(intent)
+    }
+
+    private fun checkAndRequestStoragePermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!android.os.Environment.isExternalStorageManager()) {
+                try {
+                    val intent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                    startActivity(intent)
+                    Toast.makeText(this, "Включите «Доступ ко всем файлам» для прямого сохранения", Toast.LENGTH_LONG).show()
+                } catch (e: Exception) {
+                    val intent = Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                    startActivity(intent)
+                }
+            }
+        }
+    }
+
+    private fun resolveRealFileFromUri(uri: Uri): java.io.File? {
+        try {
+            // 1. Обычный file:// путь
+            if (uri.scheme.equals("file", ignoreCase = true)) {
+                val path = uri.path ?: return null
+                val file = java.io.File(path)
+                if (file.exists()) return file
+            }
+
+            // 2. Стандартный ExternalStorageProvider (Documents / Загрузки / Внутренняя память)
+            if (uri.authority == "com.android.externalstorage.documents") {
+                val docId = android.provider.DocumentsContract.getDocumentId(uri)
+                val split = docId.split(":")
+                if (split.size >= 2) {
+                    val type = split[0]
+                    val relativePath = split[1]
+                    if ("primary".equals(type, ignoreCase = true)) {
+                        return java.io.File(android.os.Environment.getExternalStorageDirectory(), relativePath)
+                    } else {
+                        // SD-карта
+                        val sdFile = java.io.File("/storage/$type/$relativePath")
+                        if (sdFile.exists()) return sdFile
+                    }
+                }
+            }
+
+            // 3. Путь от проводников (включая Samsung My Files), где в конце пути идёт /storage/emulated/0/...
+            val decodedPath = Uri.decode(uri.toString())
+            val storageIndex = decodedPath.indexOf("/storage/")
+            if (storageIndex >= 0) {
+                val rawPath = decodedPath.substring(storageIndex)
+                val file = java.io.File(rawPath)
+                if (file.exists()) return file
+            }
+        } catch (_: Exception) {
+        }
+        return null
     }
 
     private fun setupSearchControls() {
@@ -368,10 +432,15 @@ class MainActivity : AppCompatActivity() {
             when (item.itemId) {
                 1 -> {
                     currentUri = null
-                    tvFileName.text = "note.txt"
+                    currentFileName = "note.txt"
+                    isModified = false
+                    updateFileNameTitle()
+                    isHighlighting = true
                     etEditor.setText("")
+                    isHighlighting = false
                     true
                 }
+
 
                 2 -> {
                     openFileLauncher.launch(arrayOf("text/plain", "*/*"))
@@ -389,10 +458,10 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 4 -> {
-                    val defaultName = tvFileName.text.toString().ifBlank { "note.txt" }
-                    createFileLauncher.launch(defaultName)
+                    createFileLauncher.launch(currentFileName)
                     true
                 }
+
 
                 8 -> {
                     searchPanel.visibility = View.VISIBLE
@@ -497,20 +566,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun getFileNameFromUri(uri: Uri): String {
+        // 1. Если удалось определить реальный файл на диске — берём его точное имя
+        val realName = currentRealFile?.name ?: resolveRealFileFromUri(uri)?.name
+        if (!realName.isNullOrBlank()) {
+            return realName
+        }
+
+        // 2. Пробуем получить DISPLAY_NAME через ContentResolver
         if (uri.scheme == "content") {
-            contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (nameIndex >= 0) {
-                        val displayName = cursor.getString(nameIndex)
-                        if (!displayName.isNullOrBlank()) {
-                            return displayName
+            try {
+                contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (nameIndex >= 0) {
+                            val displayName = cursor.getString(nameIndex)
+                            if (!displayName.isNullOrBlank()) {
+                                return displayName
+                            }
                         }
                     }
                 }
+            } catch (_: Exception) {
             }
         }
-        return uri.lastPathSegment?.substringAfterLast('/') ?: "file.txt"
+
+        // 3. Отрезаем имя из последнего сегмента пути (учитывая и '/', и ':')
+        val decoded = Uri.decode(uri.toString())
+        val lastPart = decoded.substringAfterLast('/').substringAfterLast(':')
+        return lastPart.ifBlank { "file.txt" }
+    }
+
+
+    private fun updateFileNameTitle() {
+        tvFileName.text = if (isModified) "$currentFileName *" else currentFileName
     }
 
     private fun readTextFromUri(uri: Uri) {
@@ -527,7 +615,10 @@ class MainActivity : AppCompatActivity() {
                 etEditor.setText(content)
                 SyntaxHighlighter.applyHighlight(etEditor.text)
                 isHighlighting = false
-                tvFileName.text = getFileNameFromUri(uri)
+                currentRealFile = resolveRealFileFromUri(uri)
+                currentFileName = getFileNameFromUri(uri)
+                isModified = false
+                updateFileNameTitle()
             }
         } catch (e: Exception) {
             Toast.makeText(
@@ -575,15 +666,73 @@ class MainActivity : AppCompatActivity() {
 
     private fun writeTextToUri(uri: Uri) {
         try {
-            contentResolver.openOutputStream(uri, "wt")?.use { outputStream ->
-                OutputStreamWriter(outputStream, Charsets.UTF_8).use { writer ->
-                    writer.write(etEditor.text.toString())
-                }
+            val realFile = currentRealFile ?: resolveRealFileFromUri(uri)
+            if (realFile != null && realFile.exists() && realFile.canWrite()) {
+                realFile.writeText(etEditor.text.toString(), Charsets.UTF_8)
+                currentRealFile = realFile
+                currentFileName = realFile.name
+                isModified = false
+                updateFileNameTitle()
+                Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+                return
             }
-            tvFileName.text = getFileNameFromUri(uri)
-            Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+
+            // Если файл виртуальный (например, внутри кэша Telegram) — пишем через ContentResolver
+            val outputStream = try {
+                contentResolver.openOutputStream(uri, "wt")
+            } catch (e: Exception) {
+                contentResolver.openOutputStream(uri, "w")
+            }
+
+            if (outputStream != null) {
+                outputStream.use { stream ->
+                    OutputStreamWriter(stream, Charsets.UTF_8).use { writer ->
+                        writer.write(etEditor.text.toString())
+                    }
+                }
+                currentFileName = getFileNameFromUri(uri)
+                isModified = false
+                updateFileNameTitle()
+                Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+            } else {
+                createFileLauncher.launch(currentFileName)
+            }
         } catch (e: Exception) {
-            Toast.makeText(this, "Ошибка сохранения файла", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Выберите папку для сохранения копии", Toast.LENGTH_SHORT).show()
+            createFileLauncher.launch(currentFileName)
         }
     }
+
+//    private fun writeTextToUri(uri: Uri) {
+//        try {
+//            val outputStream = try {
+//                contentResolver.openOutputStream(uri, "wt")
+//            } catch (e: Exception) {
+//                contentResolver.openOutputStream(uri, "w")
+//            }
+//
+//            if (outputStream == null) {
+//                Toast.makeText(this, "Файл только для чтения — выберите место сохранения", Toast.LENGTH_SHORT).show()
+//                createFileLauncher.launch(currentFileName)
+//                return
+//            }
+//
+//            outputStream.use { stream ->
+//                OutputStreamWriter(stream, Charsets.UTF_8).use { writer ->
+//                    writer.write(etEditor.text.toString())
+//                }
+//            }
+//            currentRealFile = resolveRealFileFromUri(uri)
+//            isModified = false
+//            updateFileNameTitle()
+//            Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+//        } catch (e: SecurityException) {
+//            // Если проводник/Telegram выдал права только на чтение — предлагаем "Сохранить как..."
+//            Toast.makeText(this, "Нет прав на перезапись — выберите куда сохранить", Toast.LENGTH_SHORT).show()
+//            createFileLauncher.launch(currentFileName)
+//        } catch (e: Exception) {
+//            Toast.makeText(this, "Ошибка сохранения: ${e.message}", Toast.LENGTH_SHORT).show()
+//        }
+//    }
+
 }
