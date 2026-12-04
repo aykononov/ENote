@@ -137,7 +137,7 @@ class MainActivity : AppCompatActivity() {
         val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Сохранить как")
             .setView(container)
-            .setPositiveButton("Сохранить") { _, _ ->
+            .setPositiveButton("Продолжить") { _, _ ->
                 val enteredName = input.text.toString().trim().ifBlank { "note.txt" }
                 val finalName = if (enteredName.contains('.')) enteredName else "$enteredName.txt"
                 createFileLauncher.launch(finalName)
