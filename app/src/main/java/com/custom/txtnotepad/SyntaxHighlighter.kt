@@ -14,12 +14,10 @@ object SyntaxHighlighter {
 
     private val LINK_PATTERN = Pattern.compile("(https?://|www\\.)[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+")
     private val EMAIL_PATTERN = Pattern.compile("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}")
-    private val DOUBLE_QUOTE_PATTERN = Pattern.compile("\"[^\"\\r\\n]*\"")
-    private val SINGLE_QUOTE_PATTERN = Pattern.compile("'[^'\\r\\n]*'")
-    private val ALPHANUMERIC_PATTERN = Pattern.compile(
-        "\\b(?:[0-9]+[.-])+[a-zA-Z][a-zA-Z0-9._-]*|\\b[a-zA-Z][a-zA-Z0-9._-]*-[0-9]+[a-zA-Z0-9._-]*|\\b(?:[a-zA-Z]+[0-9]+|[0-9]+[a-zA-Z]+)[a-zA-Z0-9._-]*"
-    )
-    private val NUMERIC_PATTERN = Pattern.compile("\\b\\d+(?:[./-]\\d+)*\\b")
+    private val DOUBLE_QUOTE_PATTERN = Pattern.compile("\"[^\"]*\"")
+    private val SINGLE_QUOTE_PATTERN = Pattern.compile("'[^']*'")
+    private val IGNORED_WORD_PATTERN = Pattern.compile("[^\\s\"']*\\p{L}[^\\s\"']*")
+    private val NUMERIC_PATTERN = Pattern.compile("(?:\\+)?\\b\\d+(?:[./:-]\\d+)*\\b")
 
     fun applyHighlight(editable: Editable) {
         val oldSpans = editable.getSpans(0, editable.length, HighlightSpan::class.java)
@@ -36,7 +34,7 @@ object SyntaxHighlighter {
         applyPattern(editable, text, EMAIL_PATTERN, COLOR_BLUE, occupied)
         applyPattern(editable, text, DOUBLE_QUOTE_PATTERN, COLOR_GREEN, occupied)
         applyPattern(editable, text, SINGLE_QUOTE_PATTERN, COLOR_GREEN, occupied)
-        applyPattern(editable, text, ALPHANUMERIC_PATTERN, COLOR_ORANGE, occupied)
+        applyPattern(editable, text, IGNORED_WORD_PATTERN, null, occupied)
         applyPattern(editable, text, NUMERIC_PATTERN, COLOR_ORANGE, occupied)
     }
 
@@ -44,7 +42,7 @@ object SyntaxHighlighter {
         editable: Editable,
         text: String,
         pattern: Pattern,
-        color: Int,
+        color: Int?,
         occupied: BooleanArray
     ) {
         val matcher = pattern.matcher(text)
@@ -64,12 +62,14 @@ object SyntaxHighlighter {
                 for (i in start until end) {
                     occupied[i] = true
                 }
-                editable.setSpan(
-                    HighlightSpan(color),
-                    start,
-                    end,
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
+                if (color != null) {
+                    editable.setSpan(
+                        HighlightSpan(color),
+                        start,
+                        end,
+                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
             }
         }
     }
