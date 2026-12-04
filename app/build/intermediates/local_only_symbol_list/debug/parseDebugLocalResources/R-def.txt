@@ -1,9 +1,0 @@
-R_DEF: Internal format may change without notice
-local
-id btnFileMenu
-id etEditor
-id horizontalScroll
-id tvFileName
-id verticalScroll
-layout activity_main
-style Theme.CustomTxtNotepad

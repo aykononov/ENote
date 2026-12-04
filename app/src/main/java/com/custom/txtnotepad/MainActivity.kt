@@ -71,15 +71,11 @@ class MainActivity : AppCompatActivity() {
         horizontalScroll = findViewById(R.id.horizontalScroll)
 
         val prefs = getSharedPreferences("notepad_prefs", MODE_PRIVATE)
-        val savedDraft = prefs.getString("draft_text", "") ?: ""
-        if (savedDraft.isNotEmpty()) {
-            isHighlighting = true
-            etEditor.setText(savedDraft)
-            SyntaxHighlighter.applyHighlight(etEditor.text)
-            isHighlighting = false
+        if (prefs.contains("draft_text")) {
+            prefs.edit().remove("draft_text").apply()
         }
 
-        // Восстанавливаем размер шрифта (по умолчанию 14sp)
+        // Восстанавливаем размер шрифта
         val savedFontSize = prefs.getFloat("font_size", 14f)
         applyFontSize(savedFontSize)
 
@@ -113,7 +109,6 @@ class MainActivity : AppCompatActivity() {
         wrapItem.isCheckable = true
         wrapItem.isChecked = isWordWrap
 
-        // Подменю выбора размера шрифта
         val fontSubMenu = popup.menu.addSubMenu(Menu.NONE, 6, 6, "Размер шрифта (${currentFontSizeSp.toInt()} sp)")
         availableFontSizes.forEachIndexed { index, sizeSp ->
             val itemId = 100 + index
@@ -122,6 +117,8 @@ class MainActivity : AppCompatActivity() {
             sizeItem.isChecked = (sizeSp == currentFontSizeSp)
         }
         fontSubMenu.setGroupCheckable(1, true, true)
+
+        popup.menu.add(Menu.NONE, 7, 7, "Выход")
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -161,6 +158,10 @@ class MainActivity : AppCompatActivity() {
                     prefs.edit().putFloat("font_size", selectedSize).apply()
                     true
                 }
+                7 -> {
+                    finishAndRemoveTask()
+                    true
+                }
                 else -> false
             }
         }
@@ -197,14 +198,6 @@ class MainActivity : AppCompatActivity() {
             etEditor.requestLayout()
             etEditor.invalidate()
         }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        getSharedPreferences("notepad_prefs", MODE_PRIVATE)
-            .edit()
-            .putString("draft_text", etEditor.text.toString())
-            .apply()
     }
 
     private fun readTextFromUri(uri: Uri) {
