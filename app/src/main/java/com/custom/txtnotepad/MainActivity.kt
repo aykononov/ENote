@@ -59,6 +59,22 @@ class MainActivity : AppCompatActivity() {
 
     private val availableFontSizes = listOf(10f, 12f, 14f, 16f, 18f, 20f, 24f)
 
+    private data class EncodingOption(
+        val title: String,
+        val shortName: String,
+        val charset: Charset,
+        val bom: ByteArray? = null
+    )
+
+    private val availableEncodings = listOf(
+        EncodingOption("UTF-8", "UTF-8", Charsets.UTF_8),
+        EncodingOption("UTF-8 с BOM", "UTF-8 BOM", Charsets.UTF_8, byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())),
+        EncodingOption("Windows-1251", "Win-1251", Charset.forName("windows-1251")),
+        EncodingOption("UTF-16 LE", "UTF-16 LE", Charsets.UTF_16LE, byteArrayOf(0xFF.toByte(), 0xFE.toByte()))
+    )
+
+    private var currentEncodingIndex = 0
+
     private data class FontOption(val title: String, val typeface: android.graphics.Typeface)
 
     private val availableFonts = listOf(
@@ -151,7 +167,8 @@ class MainActivity : AppCompatActivity() {
         // Восстановление стиля шрифта
         val savedFontIndex = prefs.getInt("font_family_index", 0).coerceIn(availableFonts.indices)
         applyFontFamily(savedFontIndex)
-
+        // Восстанавливаем выбранную кодировку
+        currentEncodingIndex = prefs.getInt("encoding_index", 0).coerceIn(availableEncodings.indices)
 
         etEditor.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -417,7 +434,20 @@ class MainActivity : AppCompatActivity() {
             sizeItem.isCheckable = true
             sizeItem.isChecked = (sizeSp == currentFontSizeSp)
         }
-        val bgSubMenu = popup.menu.addSubMenu(Menu.NONE, 9, 8, "Тема")
+
+        fontSubMenu.setGroupCheckable(1, true, true)
+
+        val currentEnc = availableEncodings[currentEncodingIndex]
+        val encSubMenu = popup.menu.addSubMenu(Menu.NONE, 11, 8, "Кодировка (${currentEnc.shortName})")
+        availableEncodings.forEachIndexed { index, enc ->
+            val itemId = 400 + index
+            val encItem = encSubMenu.add(4, itemId, index, enc.title)
+            encItem.isCheckable = true
+            encItem.isChecked = (index == currentEncodingIndex)
+        }
+        encSubMenu.setGroupCheckable(4, true, true)
+
+        val bgSubMenu = popup.menu.addSubMenu(Menu.NONE, 9, 9, "Тема")
         availableBgThemes.forEachIndexed { index, theme ->
             val itemId = 200 + index
             val bgItem = bgSubMenu.add(2, itemId, index, theme.title)
@@ -426,9 +456,7 @@ class MainActivity : AppCompatActivity() {
         }
         bgSubMenu.setGroupCheckable(2, true, true)
 
-        fontSubMenu.setGroupCheckable(1, true, true)
-
-        popup.menu.add(Menu.NONE, 7, 8, "Выход")
+        popup.menu.add(Menu.NONE, 7, 99, "Выход")
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -501,6 +529,22 @@ class MainActivity : AppCompatActivity() {
                     val selectedIndex = item.itemId - 300
                     applyFontFamily(selectedIndex)
                     prefs.edit().putInt("font_family_index", selectedIndex).apply()
+                    true
+                }
+
+                in 400 until (400 + availableEncodings.size) -> {
+                    val selectedIndex = item.itemId - 400
+                    currentEncodingIndex = selectedIndex
+                    prefs.edit().putInt("encoding_index", selectedIndex).apply()
+
+                    val enc = availableEncodings[selectedIndex]
+                    Toast.makeText(this, "Кодировка: ${enc.title}", Toast.LENGTH_SHORT).show()
+
+                    // Если файл открыт и не изменён — перечитываем его в выбранной кодировке
+                    val uri = currentUri
+                    if (uri != null && !isModified) {
+                        readTextFromUri(uri, forcedEncoding = enc)
+                    }
                     true
                 }
 
@@ -602,7 +646,7 @@ class MainActivity : AppCompatActivity() {
         tvFileName.text = if (isModified) "$currentFileName *" else currentFileName
     }
 
-    private fun readTextFromUri(uri: Uri) {
+    private fun readTextFromUri(uri: Uri, forcedEncoding: EncodingOption? = null) {
         try {
             val inputStream = contentResolver.openInputStream(uri)
             if (inputStream == null) {
@@ -611,7 +655,17 @@ class MainActivity : AppCompatActivity() {
             }
             inputStream.use { stream ->
                 val bytes = stream.readBytes()
-                val content = decodeTextAuto(bytes)
+                val content = if (forcedEncoding != null) {
+                    decodeWithEncoding(bytes, forcedEncoding)
+                } else {
+                    val (decodedText, detectedIndex) = decodeTextAuto(bytes)
+                    currentEncodingIndex = detectedIndex
+                    getSharedPreferences("notepad_prefs", MODE_PRIVATE)
+                        .edit()
+                        .putInt("encoding_index", detectedIndex)
+                        .apply()
+                    decodedText
+                }
                 isHighlighting = true
                 etEditor.setText(content)
                 SyntaxHighlighter.applyHighlight(etEditor.text)
@@ -630,51 +684,82 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun decodeTextAuto(bytes: ByteArray): String {
-        if (bytes.isEmpty()) return ""
+    private fun decodeTextAuto(bytes: ByteArray): Pair<String, Int> {
+        if (bytes.isEmpty()) return Pair("", currentEncodingIndex)
 
+        // 1. UTF-8 с BOM -> индекс 1 в availableEncodings
         if (bytes.size >= 3 &&
             bytes[0] == 0xEF.toByte() &&
             bytes[1] == 0xBB.toByte() &&
             bytes[2] == 0xBF.toByte()
         ) {
-            return String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
+            return Pair(String(bytes, 3, bytes.size - 3, Charsets.UTF_8), 1)
         }
 
+        // 2. UTF-16 LE -> индекс 3 в availableEncodings
         if (bytes.size >= 2 &&
             bytes[0] == 0xFF.toByte() &&
             bytes[1] == 0xFE.toByte()
         ) {
-            return String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
+            return Pair(String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE), 3)
         }
 
+        // 3. UTF-16 BE -> читаем корректно и ставим UTF-16 LE (индекс 3)
         if (bytes.size >= 2 &&
             bytes[0] == 0xFE.toByte() &&
             bytes[1] == 0xFF.toByte()
         ) {
-            return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
+            return Pair(String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE), 3)
         }
 
+        // 4. Обычный UTF-8 без BOM -> индекс 0
         return try {
             val decoder = Charsets.UTF_8.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
-            decoder.decode(ByteBuffer.wrap(bytes)).toString()
+            val text = decoder.decode(ByteBuffer.wrap(bytes)).toString()
+            Pair(text, 0)
         } catch (e: Exception) {
-            String(bytes, Charset.forName("windows-1251"))
+            // 5. Windows-1251 -> индекс 2
+            val text = String(bytes, Charset.forName("windows-1251"))
+            Pair(text, 2)
         }
+    }
+
+
+    private fun encodeCurrentText(): ByteArray {
+        val encoding = availableEncodings[currentEncodingIndex]
+        val textBytes = etEditor.text.toString().toByteArray(encoding.charset)
+        val bom = encoding.bom
+        return if (bom != null) bom + textBytes else textBytes
+    }
+
+    private fun decodeWithEncoding(bytes: ByteArray, encoding: EncodingOption): String {
+        if (bytes.isEmpty()) return ""
+        val bom = encoding.bom
+        val offset = if (bom != null && bytes.size >= bom.size &&
+            bom.indices.all { bytes[it] == bom[it] }
+        ) {
+            bom.size
+        } else {
+            0
+        }
+        return String(bytes, offset, bytes.size - offset, encoding.charset)
     }
 
     private fun writeTextToUri(uri: Uri) {
         try {
+            val encodedBytes = encodeCurrentText()
+            val encodingName = availableEncodings[currentEncodingIndex].shortName
+
             val realFile = currentRealFile ?: resolveRealFileFromUri(uri)
             if (realFile != null && realFile.exists() && realFile.canWrite()) {
-                realFile.writeText(etEditor.text.toString(), Charsets.UTF_8)
+                realFile.writeBytes(encodedBytes)
                 currentRealFile = realFile
                 currentFileName = realFile.name
                 isModified = false
                 updateFileNameTitle()
-                Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Сохранено ($encodingName)", Toast.LENGTH_SHORT).show()
                 return
             }
 
@@ -687,14 +772,12 @@ class MainActivity : AppCompatActivity() {
 
             if (outputStream != null) {
                 outputStream.use { stream ->
-                    OutputStreamWriter(stream, Charsets.UTF_8).use { writer ->
-                        writer.write(etEditor.text.toString())
-                    }
+                    stream.write(encodedBytes)
                 }
                 currentFileName = getFileNameFromUri(uri)
                 isModified = false
                 updateFileNameTitle()
-                Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Сохранено ($encodingName)", Toast.LENGTH_SHORT).show()
             } else {
                 createFileLauncher.launch(currentFileName)
             }
@@ -703,4 +786,5 @@ class MainActivity : AppCompatActivity() {
             createFileLauncher.launch(currentFileName)
         }
     }
+
 }
