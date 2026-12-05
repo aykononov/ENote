@@ -457,6 +457,8 @@ class MainActivity : AppCompatActivity() {
         }
         bgSubMenu.setGroupCheckable(2, true, true)
 
+        popup.menu.add(Menu.NONE, 12, 90, "О программе")
+
         popup.menu.add(Menu.NONE, 7, 99, "Выход")
 
         popup.setOnMenuItemClickListener { item ->
@@ -546,6 +548,11 @@ class MainActivity : AppCompatActivity() {
                     if (uri != null && !isModified) {
                         readTextFromUri(uri, forcedEncoding = enc)
                     }
+                    true
+                }
+
+                12 -> {
+                    showAboutDialog()
                     true
                 }
 
@@ -820,6 +827,41 @@ class MainActivity : AppCompatActivity() {
         val textBytes = etEditor.text.toString().toByteArray(encoding.charset)
         val bom = encoding.bom
         return if (bom != null) bom + textBytes else textBytes
+    }
+
+    private fun showAboutDialog() {
+        val versionName = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
+        } catch (e: Exception) {
+            "1.0"
+        }
+
+        val message = """
+            Версия: $versionName
+            
+            Лёгкий текстовый редактор и просмотрщик кода для Android.
+            
+            Возможности:
+            • Подсветка ссылок, email, строк и чисел
+            • Поддержка кодировок (UTF-8, Win-1251, CP866, UTF-16)
+            • Нумерация строк и перенос по словам
+            • Поиск и замена по тексту
+            • Настройка шрифтов и цветовых тем
+        """.trimIndent()
+
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("ENote")
+            .setIcon(R.mipmap.ic_launcher)
+            .setMessage(message)
+            .setPositiveButton("Закрыть") { d, _ ->
+                d.dismiss()
+            }
+            .create()
+
+        dialog.show()
+
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+            ?.setTextColor(Color.parseColor("#589DF6"))
     }
 
 }
