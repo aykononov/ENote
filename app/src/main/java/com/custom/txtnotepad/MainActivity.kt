@@ -114,47 +114,8 @@ class MainActivity : AppCompatActivity() {
     ) { uri: Uri? ->
         if (uri != null) {
             currentUri = uri
-            currentRealFile = resolveRealFileFromUri(uri)
             writeTextToUri(uri)
-        } else {
-            // Возвращаем фокус обратно в текст блокнота при отмене
-            etEditor.requestFocus()
         }
-    }
-
-    private fun showSaveAsDialog() {
-        val input = EditText(this).apply {
-            setText(currentFileName)
-            setSelection(text.length)
-            setSingleLine(true)
-        }
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
-            addView(input)
-        }
-
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Сохранить как")
-            .setView(container)
-            .setPositiveButton("Продолжить") { _, _ ->
-                val enteredName = input.text.toString().trim().ifBlank { "note.txt" }
-                val finalName = if (enteredName.contains('.')) enteredName else "$enteredName.txt"
-                createFileLauncher.launch(finalName)
-            }
-            .setNegativeButton("Отмена") { d, _ ->
-                d.dismiss()
-                etEditor.requestFocus()
-            }
-            .create()
-
-        dialog.show()
-
-        // Красим текст кнопок "Сохранить" и "Отмена" в голубой цвет
-        val blueColor = Color.parseColor("#589DF6")
-        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(blueColor)
-        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(blueColor)
     }
 
 
@@ -499,7 +460,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 4 -> {
-                    showSaveAsDialog()
+                    createFileLauncher.launch(currentFileName)
                     true
                 }
 
@@ -742,37 +703,4 @@ class MainActivity : AppCompatActivity() {
             createFileLauncher.launch(currentFileName)
         }
     }
-
-//    private fun writeTextToUri(uri: Uri) {
-//        try {
-//            val outputStream = try {
-//                contentResolver.openOutputStream(uri, "wt")
-//            } catch (e: Exception) {
-//                contentResolver.openOutputStream(uri, "w")
-//            }
-//
-//            if (outputStream == null) {
-//                Toast.makeText(this, "Файл только для чтения — выберите место сохранения", Toast.LENGTH_SHORT).show()
-//                createFileLauncher.launch(currentFileName)
-//                return
-//            }
-//
-//            outputStream.use { stream ->
-//                OutputStreamWriter(stream, Charsets.UTF_8).use { writer ->
-//                    writer.write(etEditor.text.toString())
-//                }
-//            }
-//            currentRealFile = resolveRealFileFromUri(uri)
-//            isModified = false
-//            updateFileNameTitle()
-//            Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
-//        } catch (e: SecurityException) {
-//            // Если проводник/Telegram выдал права только на чтение — предлагаем "Сохранить как..."
-//            Toast.makeText(this, "Нет прав на перезапись — выберите куда сохранить", Toast.LENGTH_SHORT).show()
-//            createFileLauncher.launch(currentFileName)
-//        } catch (e: Exception) {
-//            Toast.makeText(this, "Ошибка сохранения: ${e.message}", Toast.LENGTH_SHORT).show()
-//        }
-//    }
-
 }
