@@ -70,7 +70,8 @@ class MainActivity : AppCompatActivity() {
         EncodingOption("UTF-8", "UTF-8", Charsets.UTF_8),
         EncodingOption("UTF-8 с BOM", "UTF-8 BOM", Charsets.UTF_8, byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())),
         EncodingOption("Windows-1251", "Win-1251", Charset.forName("windows-1251")),
-        EncodingOption("UTF-16 LE", "UTF-16 LE", Charsets.UTF_16LE, byteArrayOf(0xFF.toByte(), 0xFE.toByte()))
+        EncodingOption("UTF-16 LE", "UTF-16 LE", Charsets.UTF_16LE, byteArrayOf(0xFF.toByte(), 0xFE.toByte())),
+        EncodingOption("OEM-866 (DOS)", "CP866", Charset.forName("IBM866"))
     )
 
     private var currentEncodingIndex = 0
@@ -687,7 +688,7 @@ class MainActivity : AppCompatActivity() {
     private fun decodeTextAuto(bytes: ByteArray): Pair<String, Int> {
         if (bytes.isEmpty()) return Pair("", currentEncodingIndex)
 
-        // 1. UTF-8 с BOM -> индекс 1 в availableEncodings
+        // 1. UTF-8 с BOM -> индекс 1
         if (bytes.size >= 3 &&
             bytes[0] == 0xEF.toByte() &&
             bytes[1] == 0xBB.toByte() &&
@@ -696,7 +697,7 @@ class MainActivity : AppCompatActivity() {
             return Pair(String(bytes, 3, bytes.size - 3, Charsets.UTF_8), 1)
         }
 
-        // 2. UTF-16 LE -> индекс 3 в availableEncodings
+        // 2. UTF-16 LE -> индекс 3
         if (bytes.size >= 2 &&
             bytes[0] == 0xFF.toByte() &&
             bytes[1] == 0xFE.toByte()
@@ -720,18 +721,38 @@ class MainActivity : AppCompatActivity() {
             val text = decoder.decode(ByteBuffer.wrap(bytes)).toString()
             Pair(text, 0)
         } catch (e: Exception) {
-            // 5. Windows-1251 -> индекс 2
-            val text = String(bytes, Charset.forName("windows-1251"))
-            Pair(text, 2)
+            // 5. Различаем OEM-866 (индекс 4) и Windows-1251 (индекс 2)
+            if (isLikelyCp866(bytes)) {
+                val text = String(bytes, Charset.forName("IBM866"))
+                Pair(text, 4)
+            } else {
+                val text = String(bytes, Charset.forName("windows-1251"))
+                Pair(text, 2)
+            }
         }
     }
 
+    private fun isLikelyCp866(bytes: ByteArray): Boolean {
+        var cp866Score = 0
+        var win1251Score = 0
 
-    private fun encodeCurrentText(): ByteArray {
-        val encoding = availableEncodings[currentEncodingIndex]
-        val textBytes = etEditor.text.toString().toByteArray(encoding.charset)
-        val bom = encoding.bom
-        return if (bom != null) bom + textBytes else textBytes
+        for (b in bytes) {
+            val u = b.toInt() and 0xFF
+            if (u < 0x80) continue
+
+            // В CP866: 0x80..0xAF ('А'..'п') и 0xE0..0xEF ('р'..'я') — основные русские буквы
+            if (u in 0x80..0xAF) {
+                cp866Score += 2
+            } else if (u in 0xE0..0xEF) {
+                cp866Score += 2
+                win1251Score += 1 // в Win-1251 это тоже строчные 'а'..'п'
+            } else if (u in 0xC0..0xDF || u in 0xF0..0xFF) {
+                // В Win-1251: 0xC0..0xDF ('А'..'Я') и 0xF0..0xFF ('р'..'я')
+                // В CP866 0xB0..0xDF — это рамки псевдографики, а не буквы
+                win1251Score += 2
+            }
+        }
+        return cp866Score > win1251Score
     }
 
     private fun decodeWithEncoding(bytes: ByteArray, encoding: EncodingOption): String {
@@ -785,6 +806,13 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Выберите папку для сохранения копии", Toast.LENGTH_SHORT).show()
             createFileLauncher.launch(currentFileName)
         }
+    }
+
+    private fun encodeCurrentText(): ByteArray {
+        val encoding = availableEncodings[currentEncodingIndex]
+        val textBytes = etEditor.text.toString().toByteArray(encoding.charset)
+        val bom = encoding.bom
+        return if (bom != null) bom + textBytes else textBytes
     }
 
 }
