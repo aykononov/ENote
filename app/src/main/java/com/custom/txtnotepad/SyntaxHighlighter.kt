@@ -8,15 +8,31 @@ import java.util.regex.Pattern
 
 object SyntaxHighlighter {
 
-    private val COLOR_BLUE = Color.parseColor("#50BFFF")
-    private val COLOR_GREEN = Color.parseColor("#7AFFBA")
-    private val COLOR_ORANGE = Color.parseColor("#F4766E")
+    // Ваши пастельные цвета для тёмных тем
+    private var colorBlue = Color.parseColor("#8EDCFF")
+    private var colorGreen = Color.parseColor("#AAFFCC")
+    private var colorOrange = Color.parseColor("#FF877E")
+
     private val LINK_PATTERN = Pattern.compile("(https?://|www\\.)[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+")
     private val EMAIL_PATTERN = Pattern.compile("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}")
     private val DOUBLE_QUOTE_PATTERN = Pattern.compile("\"[^\"]*\"")
     private val SINGLE_QUOTE_PATTERN = Pattern.compile("'[^']*'")
     private val IGNORED_WORD_PATTERN = Pattern.compile("[^\\s\"']*\\p{L}[^\\s\"']*")
     private val NUMERIC_PATTERN = Pattern.compile("(?:\\+)?\\b\\d+(?:[./:-]\\d+)*\\b")
+
+    fun setLightMode(isLight: Boolean) {
+        if (isLight) {
+            // Насыщенные контрастные цвета для светлого фона и сепии
+            colorBlue = Color.parseColor("#0969DA")
+            colorGreen = Color.parseColor("#116329")
+            colorOrange = Color.parseColor("#C2410C")
+        } else {
+            // Ваши пастельные цвета для тёмных тем
+            colorBlue = Color.parseColor("#8EDCFF")
+            colorGreen = Color.parseColor("#AAFFCC")
+            colorOrange = Color.parseColor("#FF877E")
+        }
+    }
 
     fun applyHighlight(editable: Editable) {
         val oldSpans = editable.getSpans(0, editable.length, HighlightSpan::class.java)
@@ -29,12 +45,12 @@ object SyntaxHighlighter {
 
         val occupied = BooleanArray(text.length)
 
-        applyPattern(editable, text, LINK_PATTERN, COLOR_BLUE, occupied)
-        applyPattern(editable, text, EMAIL_PATTERN, COLOR_BLUE, occupied)
-        applyPattern(editable, text, DOUBLE_QUOTE_PATTERN, COLOR_GREEN, occupied)
-        applyPattern(editable, text, SINGLE_QUOTE_PATTERN, COLOR_GREEN, occupied)
+        applyPattern(editable, text, LINK_PATTERN, colorBlue, occupied)
+        applyPattern(editable, text, EMAIL_PATTERN, colorBlue, occupied)
+        applyPattern(editable, text, DOUBLE_QUOTE_PATTERN, colorGreen, occupied)
+        applyPattern(editable, text, SINGLE_QUOTE_PATTERN, colorGreen, occupied)
         applyPattern(editable, text, IGNORED_WORD_PATTERN, null, occupied)
-        applyPattern(editable, text, NUMERIC_PATTERN, COLOR_ORANGE, occupied)
+        applyPattern(editable, text, NUMERIC_PATTERN, colorOrange, occupied)
     }
 
     private fun applyPattern(

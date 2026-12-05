@@ -584,6 +584,13 @@ class MainActivity : AppCompatActivity() {
             numberColor = Color.parseColor(theme.lineNumHex),
             dividerColor = Color.parseColor(theme.dividerHex)
         )
+
+        // Автоматически переключаем палитру подсветки под светлый или тёмный фон
+        val isLightBg = androidx.core.graphics.ColorUtils.calculateLuminance(bgColor) > 0.5
+        SyntaxHighlighter.setLightMode(isLightBg)
+        isHighlighting = true
+        SyntaxHighlighter.applyHighlight(etEditor.text)
+        isHighlighting = false
     }
 
     private fun applyWordWrap(wrap: Boolean) {
