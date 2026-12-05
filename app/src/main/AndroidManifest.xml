@@ -11,7 +11,6 @@
         android:label="ENote"
         android:supportsRtl="true"
         android:theme="@style/Theme.CustomTxtNotepad">
-
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -21,6 +20,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Стандартные текстовые и системные MIME-типы -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -28,8 +28,20 @@
                 <data android:scheme="content" />
                 <data android:scheme="file" />
                 <data android:mimeType="text/*" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="application/javascript" />
+                <data android:mimeType="application/x-javascript" />
+                <data android:mimeType="application/typescript" />
+                <data android:mimeType="application/sql" />
+                <data android:mimeType="application/x-sql" />
+                <data android:mimeType="application/x-sh" />
+                <data android:mimeType="application/x-powershell" />
+                <data android:mimeType="application/x-yaml" />
+                <data android:mimeType="application/toml" />
             </intent-filter>
 
+            <!-- Расширения текстов, конфигов, БД и языков программирования -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -38,22 +50,106 @@
                 <data android:scheme="file" />
                 <data android:host="*" />
                 <data android:mimeType="*/*" />
+
+                <!-- Текст, логи, документация, таблицы -->
                 <data android:pathPattern=".*\\.txt" />
                 <data android:pathPattern=".*\\.TXT" />
                 <data android:pathPattern=".*\\.log" />
+                <data android:pathPattern=".*\\.md" />
+                <data android:pathPattern=".*\\.markdown" />
+                <data android:pathPattern=".*\\.rst" />
+                <data android:pathPattern=".*\\.csv" />
+                <data android:pathPattern=".*\\.tsv" />
+                <data android:pathPattern=".*\\.rtf" />
+
+                <!-- Конфиги, реестр, окружение -->
                 <data android:pathPattern=".*\\.cfg" />
                 <data android:pathPattern=".*\\.conf" />
+                <data android:pathPattern=".*\\.config" />
                 <data android:pathPattern=".*\\.ini" />
-                <data android:pathPattern=".*\\.md" />
+                <data android:pathPattern=".*\\.env" />
+                <data android:pathPattern=".*\\.properties" />
+                <data android:pathPattern=".*\\.toml" />
+                <data android:pathPattern=".*\\.yaml" />
+                <data android:pathPattern=".*\\.yml" />
+                <data android:pathPattern=".*\\.json" />
+                <data android:pathPattern=".*\\.json5" />
+                <data android:pathPattern=".*\\.xml" />
+                <data android:pathPattern=".*\\.reg" />
+                <data android:pathPattern=".*\\.REG" />
+                <data android:pathPattern=".*\\.gitignore" />
+                <data android:pathPattern=".*\\.dockerignore" />
+                <data android:pathPattern=".*\\.editorconfig" />
+
+                <!-- Базы данных (SQL) -->
+                <data android:pathPattern=".*\\.sql" />
+                <data android:pathPattern=".*\\.SQL" />
+                <data android:pathPattern=".*\\.ddl" />
+                <data android:pathPattern=".*\\.dml" />
+
+                <!-- Скрипты Windows и Unix/Linux -->
+                <data android:pathPattern=".*\\.cmd" />
+                <data android:pathPattern=".*\\.bat" />
+                <data android:pathPattern=".*\\.ps1" />
+                <data android:pathPattern=".*\\.psm1" />
+                <data android:pathPattern=".*\\.psd1" />
+                <data android:pathPattern=".*\\.sh" />
+                <data android:pathPattern=".*\\.bash" />
+                <data android:pathPattern=".*\\.zsh" />
+                <data android:pathPattern=".*\\.fish" />
+
+                <!-- Веб-разработка -->
+                <data android:pathPattern=".*\\.htm" />
+                <data android:pathPattern=".*\\.html" />
+                <data android:pathPattern=".*\\.css" />
+                <data android:pathPattern=".*\\.scss" />
+                <data android:pathPattern=".*\\.sass" />
+                <data android:pathPattern=".*\\.less" />
+                <data android:pathPattern=".*\\.js" />
+                <data android:pathPattern=".*\\.mjs" />
+                <data android:pathPattern=".*\\.cjs" />
+                <data android:pathPattern=".*\\.jsx" />
+                <data android:pathPattern=".*\\.ts" />
+                <data android:pathPattern=".*\\.tsx" />
+                <data android:pathPattern=".*\\.vue" />
+                <data android:pathPattern=".*\\.svelte" />
+                <data android:pathPattern=".*\\.php" />
+                <data android:pathPattern=".*\\.svg" />
+
+                <!-- Языки программирования -->
+                <data android:pathPattern=".*\\.py" />
+                <data android:pathPattern=".*\\.pyw" />
+                <data android:pathPattern=".*\\.kt" />
+                <data android:pathPattern=".*\\.kts" />
+                <data android:pathPattern=".*\\.java" />
+                <data android:pathPattern=".*\\.gradle" />
+                <data android:pathPattern=".*\\.groovy" />
+                <data android:pathPattern=".*\\.c" />
+                <data android:pathPattern=".*\\.h" />
+                <data android:pathPattern=".*\\.cpp" />
+                <data android:pathPattern=".*\\.hpp" />
+                <data android:pathPattern=".*\\.cc" />
+                <data android:pathPattern=".*\\.cs" />
+                <data android:pathPattern=".*\\.go" />
+                <data android:pathPattern=".*\\.rs" />
+                <data android:pathPattern=".*\\.rb" />
+                <data android:pathPattern=".*\\.pl" />
+                <data android:pathPattern=".*\\.lua" />
+                <data android:pathPattern=".*\\.r" />
+                <data android:pathPattern=".*\\.swift" />
+                <data android:pathPattern=".*\\.dart" />
+                <data android:pathPattern=".*\\.scala" />
+                <data android:pathPattern=".*\\.asm" />
             </intent-filter>
 
+            <!-- Приём файлов через системное меню "Поделиться" -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/*" />
+                <data android:mimeType="application/*" />
                 <data android:mimeType="*/*" />
             </intent-filter>
-
         </activity>
     </application>
 
