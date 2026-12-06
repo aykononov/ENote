@@ -18,9 +18,10 @@
 * **Удобство чтения:** нумерация строк, перенос по словам, выбор размера и стиля шрифта.
 * **Темы оформления:** переключение между тёмными и светлыми темами.
 * **Работа с текстом:** поиск и замена по документу, защита от закрытия с несохранёнными изменениями.
+* **Системная ассоциация файлов:** возможность привязать открытие файлов в системе через меню «Открыть с помощью».
 
 ## 📸 Скриншоты
 
-| Тёмная тема и подсветка | Меню и выбор кодировок | Светлая тема и поиск | Открыть с помощью |
+| Тёмная тема и подсветка | Меню и выбор кодировок | Светлая тема и поиск | Системная ассоциация файлов |
 | :---: | :---: | :---: | :---: |
-| <img src="screenshots/screen_enote_dark.jpg" width="240" alt="Тёмная тема"> | <img src="screenshots/screen_enote_menu.jpg" width="240" alt="Меню"> | <img src="screenshots/screen_enote_light.jpg" width="240" alt="Светлая тема"> | <img src="screen_enote_system.jpg" width="240" alt="Открыть с помощью"> |
+| <img src="screenshots/screen_enote_dark.jpg" width="190" alt="Тёмная тема"> | <img src="screenshots/screen_enote_menu.jpg" width="190" alt="Меню"> | <img src="screenshots/screen_enote_light.jpg" width="190" alt="Светлая тема"> | <img src="screenshots/screen_enote_system.jpg" width="190" alt="Открыть с помощью"> |
