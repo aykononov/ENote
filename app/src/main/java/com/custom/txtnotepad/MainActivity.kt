@@ -886,6 +886,7 @@ class MainActivity : AppCompatActivity() {
             Версия: $versionName
             Автор: Александр Кононов
             E-mail: aykononov@yandex.ru
+            GitHud: https://github.com/aykononov/ENote/
             
             Лёгкий текстовый редактор и просмотрщик кода для Android.
             

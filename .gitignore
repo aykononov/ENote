@@ -9,3 +9,11 @@ local.properties
 *.dex
 *.class
 *.log
+
+# Release build outputs
+/app/release/
+*.dm
+
+# Keystore files
+*.jks
+*.keystore
