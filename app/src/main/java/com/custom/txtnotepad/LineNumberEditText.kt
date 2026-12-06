@@ -24,6 +24,7 @@ class LineNumberEditText @JvmOverloads constructor(
     }
 
     private var lastLineCount = -1
+    private var lastTextSize = -1f
 
     init {
         updateLeftPadding(1)
@@ -42,8 +43,9 @@ class LineNumberEditText @JvmOverloads constructor(
         val currentLayout = layout
         if (currentLayout != null) {
             val totalLines = lineCount.coerceAtLeast(1)
-            if (totalLines != lastLineCount) {
+            if (totalLines != lastLineCount || textSize != lastTextSize) {
                 lastLineCount = totalLines
+                lastTextSize = textSize
                 updateLeftPadding(totalLines.toString().length.coerceAtLeast(2))
             }
 

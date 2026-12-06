@@ -108,7 +108,9 @@ class MainActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val highlightRunnable = Runnable {
         isHighlighting = true
-        SyntaxHighlighter.applyHighlight(etEditor.text)
+        if (etEditor.text.length <= 150_000) {
+            SyntaxHighlighter.applyHighlight(etEditor.text)
+        }
         if (searchPanel.visibility == View.VISIBLE) {
             updateSearchMatches(jumpToCurrent = false)
         }
@@ -427,25 +429,12 @@ class MainActivity : AppCompatActivity() {
             7,
             "Размер шрифта (${currentFontSizeSp.toInt()} sp)"
         )
-
-        val familySubMenu = popup.menu.addSubMenu(Menu.NONE, 10, 8, "Шрифт")
-
-        availableFonts.forEachIndexed { index, font ->
-            val itemId = 300 + index
-            val fontItem = familySubMenu.add(3, itemId, index, font.title)
-            fontItem.isCheckable = true
-            fontItem.isChecked = (index == currentFontIndex)
-        }
-
-        familySubMenu.setGroupCheckable(3, true, true)
-
         availableFontSizes.forEachIndexed { index, sizeSp ->
             val itemId = 100 + index
             val sizeItem = fontSubMenu.add(1, itemId, index, "${sizeSp.toInt()} sp")
             sizeItem.isCheckable = true
             sizeItem.isChecked = (sizeSp == currentFontSizeSp)
         }
-
         fontSubMenu.setGroupCheckable(1, true, true)
 
         val currentEnc = availableEncodings[currentEncodingIndex]
@@ -458,7 +447,16 @@ class MainActivity : AppCompatActivity() {
         }
         encSubMenu.setGroupCheckable(4, true, true)
 
-        val bgSubMenu = popup.menu.addSubMenu(Menu.NONE, 9, 9, "Тема")
+        val familySubMenu = popup.menu.addSubMenu(Menu.NONE, 10, 9, "Шрифт")
+        availableFonts.forEachIndexed { index, font ->
+            val itemId = 300 + index
+            val fontItem = familySubMenu.add(3, itemId, index, font.title)
+            fontItem.isCheckable = true
+            fontItem.isChecked = (index == currentFontIndex)
+        }
+        familySubMenu.setGroupCheckable(3, true, true)
+
+        val bgSubMenu = popup.menu.addSubMenu(Menu.NONE, 9, 10, "Тема")
         availableBgThemes.forEachIndexed { index, theme ->
             val itemId = 200 + index
             val bgItem = bgSubMenu.add(2, itemId, index, theme.title)
@@ -468,22 +466,25 @@ class MainActivity : AppCompatActivity() {
         bgSubMenu.setGroupCheckable(2, true, true)
 
         popup.menu.add(Menu.NONE, 12, 90, "О программе")
-
         popup.menu.add(Menu.NONE, 7, 99, "Выход")
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> {
                     currentUri = null
+                    currentRealFile = null
                     currentFileName = "note.txt"
                     isModified = false
                     updateFileNameTitle()
+                    clearSearchSpans()
+                    searchMatches.clear()
+                    currentMatchIndex = -1
+                    tvMatchCount.text = "0/0"
                     isHighlighting = true
                     etEditor.setText("")
                     isHighlighting = false
                     true
                 }
-
 
                 2 -> {
                     openFileLauncher.launch(arrayOf("text/plain", "*/*"))
@@ -692,7 +693,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 isHighlighting = true
                 etEditor.setText(content)
-                SyntaxHighlighter.applyHighlight(etEditor.text)
+                if (content.length <= 150_000) {
+                    SyntaxHighlighter.applyHighlight(etEditor.text)
+                }
                 isHighlighting = false
                 currentRealFile = resolveRealFileFromUri(uri)
                 currentFileName = getFileNameFromUri(uri)
@@ -886,7 +889,7 @@ class MainActivity : AppCompatActivity() {
             Версия: $versionName
             Автор: Александр Кононов
             E-mail: aykononov@yandex.ru
-            GitHud: https://github.com/aykononov/ENote/
+            GitHub: https://github.com/aykononov/ENote/
             
             Лёгкий текстовый редактор и просмотрщик кода для Android.
             
@@ -908,6 +911,10 @@ class MainActivity : AppCompatActivity() {
             .create()
 
         dialog.show()
+        dialog.findViewById<TextView>(android.R.id.message)?.let { msgView ->
+            android.text.util.Linkify.addLinks(msgView, android.text.util.Linkify.WEB_URLS or android.text.util.Linkify.EMAIL_ADDRESSES)
+            msgView.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        }
 
         dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
             ?.setTextColor(Color.parseColor("#589DF6"))
