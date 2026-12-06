@@ -57,7 +57,7 @@ class MainActivity : AppCompatActivity() {
     private var isWordWrap = true
     private var currentFontSizeSp = 14f
 
-    private val availableFontSizes = listOf(10f, 12f, 14f, 16f, 18f, 20f, 24f)
+    private val availableFontSizes = listOf(4f, 6f, 8f, 10f, 12f, 14f, 16f, 18f, 20f, 24f)
 
     private data class EncodingOption(
         val title: String,
