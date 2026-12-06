@@ -1,11 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.CustomTxtNotepad" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.ENote" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">#2B2D30</item>
         <item name="colorPrimaryDark">#1E1F22</item>
         <item name="colorAccent">#589DF6</item>
         <item name="android:windowBackground">#1E1F22</item>
         <item name="android:statusBarColor">#1E1F22</item>
         <item name="android:navigationBarColor">#1E1F22</item>
+
+        <!-- Компактное меню -->
+        <item name="popupMenuStyle">@style/CompactPopupMenu</item>
+        <item name="android:popupMenuStyle">@style/CompactPopupMenu</item>
+        <item name="android:listPreferredItemHeightSmall">36dp</item>
+        <item name="listPreferredItemHeightSmall">36dp</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/CompactPopupText</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/CompactPopupText</item>
+    </style>
+
+    <style name="CompactPopupMenu" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:textAppearanceLargePopupMenu">@style/CompactPopupText</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/CompactPopupText</item>
+        <item name="android:listPreferredItemHeightSmall">36dp</item>
+        <item name="listPreferredItemHeightSmall">36dp</item>
+        <item name="android:listPreferredItemPaddingLeft">12dp</item>
+        <item name="android:listPreferredItemPaddingRight">12dp</item>
+    </style>
+
+    <style name="CompactPopupText" parent="TextAppearance.AppCompat.Menu">
+        <item name="android:textSize">13sp</item>
     </style>
 </resources>

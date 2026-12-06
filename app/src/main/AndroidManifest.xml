@@ -10,7 +10,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="ENote"
         android:supportsRtl="true"
-        android:theme="@style/Theme.CustomTxtNotepad">
+        android:theme="@style/Theme.ENote">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -838,6 +838,8 @@ class MainActivity : AppCompatActivity() {
 
         val message = """
             Версия: $versionName
+            Автор: Александр Кононов
+            E-mail: aykononov@yandex.ru
             
             Лёгкий текстовый редактор и просмотрщик кода для Android.
             
