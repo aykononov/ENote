@@ -26,7 +26,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import java.io.OutputStreamWriter
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
@@ -53,10 +52,10 @@ class MainActivity : AppCompatActivity() {
 
     private var currentFileName = "note.txt"
     private var isModified = false
+    private var exitAfterSave = false
     private var isHighlighting = false
     private var isWordWrap = true
     private var currentFontSizeSp = 14f
-
     private val availableFontSizes = listOf(4f, 6f, 8f, 10f, 12f, 14f, 16f, 18f, 20f, 24f)
 
     private data class EncodingOption(
@@ -86,7 +85,6 @@ class MainActivity : AppCompatActivity() {
     )
 
     private var currentFontIndex = 0
-
 
     private data class BgTheme(
         val title: String,
@@ -131,10 +129,16 @@ class MainActivity : AppCompatActivity() {
     ) { uri: Uri? ->
         if (uri != null) {
             currentUri = uri
+            currentRealFile = resolveRealFileFromUri(uri)
             writeTextToUri(uri)
+            if (exitAfterSave && !isModified) {
+                exitAfterSave = false
+                finish()
+            }
+        } else {
+            exitAfterSave = false
         }
     }
-
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -192,6 +196,12 @@ class MainActivity : AppCompatActivity() {
         }
         checkAndRequestStoragePermission()
         handleIncomingIntent(intent)
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                handleExit()
+            }
+        })
+
     }
 
     private fun checkAndRequestStoragePermission() {
@@ -517,7 +527,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 7 -> {
-                    finishAndRemoveTask()
+                    handleExit()
                     true
                 }
 
@@ -655,7 +665,6 @@ class MainActivity : AppCompatActivity() {
         val lastPart = decoded.substringAfterLast('/').substringAfterLast(':')
         return lastPart.ifBlank { "file.txt" }
     }
-
 
     private fun updateFileNameTitle() {
         tvFileName.text = if (isModified) "$currentFileName *" else currentFileName
@@ -827,6 +836,43 @@ class MainActivity : AppCompatActivity() {
         val textBytes = etEditor.text.toString().toByteArray(encoding.charset)
         val bom = encoding.bom
         return if (bom != null) bom + textBytes else textBytes
+    }
+
+    private fun handleExit() {
+        if (!isModified) {
+            finish()
+            return
+        }
+
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Несохранённые изменения")
+            .setMessage("Сохранить изменения в файле «$currentFileName» перед выходом?")
+            .setPositiveButton("Сохранить") { _, _ ->
+                val uri = currentUri
+                val realFile = currentRealFile
+                if (uri != null) {
+                    writeTextToUri(uri)
+                    if (!isModified) finish()
+                } else if (realFile != null && realFile.exists() && realFile.canWrite()) {
+                    realFile.writeBytes(encodeCurrentText())
+                    isModified = false
+                    updateFileNameTitle()
+                    Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+                    finish()
+                } else {
+                    exitAfterSave = true
+                    createFileLauncher.launch(currentFileName)
+                }
+            }
+            .setNegativeButton("Не сохранять") { _, _ ->
+                finish()
+            }
+            .setNeutralButton("Отмена") { d, _ ->
+                d.dismiss()
+            }
+            .create()
+
+        dialog.show()
     }
 
     private fun showAboutDialog() {

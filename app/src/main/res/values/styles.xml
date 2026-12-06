@@ -8,6 +8,10 @@
         <item name="android:statusBarColor">#1E1F22</item>
         <item name="android:navigationBarColor">#1E1F22</item>
 
+        <!-- Единый контрастный стиль диалогов -->
+        <item name="alertDialogTheme">@style/ENoteAlertDialog</item>
+        <item name="android:alertDialogTheme">@style/ENoteAlertDialog</item>
+
         <!-- Компактное меню -->
         <item name="popupMenuStyle">@style/CompactPopupMenu</item>
         <item name="android:popupMenuStyle">@style/CompactPopupMenu</item>
@@ -15,6 +19,21 @@
         <item name="listPreferredItemHeightSmall">36dp</item>
         <item name="android:textAppearanceLargePopupMenu">@style/CompactPopupText</item>
         <item name="android:textAppearanceSmallPopupMenu">@style/CompactPopupText</item>
+    </style>
+
+    <style name="ENoteAlertDialog" parent="Theme.MaterialComponents.DayNight.Dialog.Alert">
+        <item name="colorPrimary">#E8EAED</item>
+        <item name="colorAccent">#E8EAED</item>
+        <item name="android:background">#2B2D30</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#D0D3D8</item>
+        <item name="buttonBarPositiveButtonStyle">@style/ENoteDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/ENoteDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/ENoteDialogButton</item>
+    </style>
+
+    <style name="ENoteDialogButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">#FFFFFF</item>
     </style>
 
     <style name="CompactPopupMenu" parent="Widget.AppCompat.PopupMenu">
