@@ -24,7 +24,20 @@ android {
             )
         }
     }
-    compileOptions {
+    applicationVariants.all {
+        val variant = this
+        variant.outputs
+            .map { it as com.android.build.gradle.internal.api.BaseVariantOutputImpl }
+            .forEach { output ->
+                val versionName = variant.versionName ?: "1.0"
+                output.outputFileName = if (variant.buildType.name == "release") {
+                    "ENote-$versionName.apk"
+                } else {
+                    "ENote-$versionName-debug.apk"
+                }
+            }
+    }
+        compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
