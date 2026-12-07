@@ -96,8 +96,8 @@ class MainActivity : AppCompatActivity() {
     )
 
     private val availableBgThemes = listOf(
-        BgTheme("Тёмный", "#1E1F22", "#BCBEC4", "#5A5D63", "#606366", "#3C3F41"),
-        BgTheme("Чёрный", "#000000", "#D4D4D4", "#555555", "#5A5A5A", "#2A2A2A"),
+        BgTheme("Тёмный", "#1E1F22", "#E8EAED", "#5A5D63", "#606366", "#3C3F41"),
+        BgTheme("Чёрный", "#000000", "#E8EAED", "#555555", "#5A5A5A", "#2A2A2A"),
         BgTheme("Графит", "#1B1F28", "#E8EAED", "#80868B", "#70757A", "#3C4043"),
         BgTheme("Сепия", "#F4ECD8", "#3B3228", "#8C7D6B", "#8C7D6B", "#D8CCB4"),
         BgTheme("Светлый", "#FFFFFF", "#1F2328", "#8C959F", "#8C959F", "#D0D7DE")
@@ -108,7 +108,7 @@ class MainActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val highlightRunnable = Runnable {
         isHighlighting = true
-        if (etEditor.text.length <= 150_000) {
+        if (etEditor.text.length <= 300_000) {
             SyntaxHighlighter.applyHighlight(etEditor.text)
         }
         if (searchPanel.visibility == View.VISIBLE) {
@@ -693,7 +693,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 isHighlighting = true
                 etEditor.setText(content)
-                if (content.length <= 150_000) {
+                if (content.length <= 300_000) {
                     SyntaxHighlighter.applyHighlight(etEditor.text)
                 }
                 isHighlighting = false
