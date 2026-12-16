@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.custom.txtnotepad"
+    namespace = "ru.aykononov.enote"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.custom.txtnotepad"
+        applicationId = "ru.aykononov.enote"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.0.4"
+        versionCode = 5
+        versionName = "1.0.5"
     }
 
     buildTypes {

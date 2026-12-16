@@ -1,17 +1,24 @@
-package com.custom.txtnotepad
+package ru.aykononov.enote
 
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Color
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.text.Editable
 import android.text.Spannable
 import android.text.TextWatcher
+import android.text.method.LinkMovementMethod
 import android.text.style.BackgroundColorSpan
+import android.text.util.Linkify
 import android.util.TypedValue
 import android.view.Menu
 import android.view.View
@@ -24,8 +31,12 @@ import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.ColorUtils
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
@@ -48,7 +59,7 @@ class MainActivity : AppCompatActivity() {
     private var currentMatchIndex = -1
 
     private var currentUri: Uri? = null
-    private var currentRealFile: java.io.File? = null
+    private var currentRealFile: File? = null
 
     private var currentFileName = "note.txt"
     private var isModified = false
@@ -75,13 +86,13 @@ class MainActivity : AppCompatActivity() {
 
     private var currentEncodingIndex = 0
 
-    private data class FontOption(val title: String, val typeface: android.graphics.Typeface)
+    private data class FontOption(val title: String, val typeface: Typeface)
 
     private val availableFonts = listOf(
-        FontOption("Monospace (код)", android.graphics.Typeface.MONOSPACE),
-        FontOption("Monospace жирный", android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)),
-        FontOption("Sans-serif (обычный)", android.graphics.Typeface.SANS_SERIF),
-        FontOption("Serif (с засечками)", android.graphics.Typeface.SERIF)
+        FontOption("Monospace (код)", Typeface.MONOSPACE),
+        FontOption("Monospace жирный", Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)),
+        FontOption("Sans-serif (обычный)", Typeface.SANS_SERIF),
+        FontOption("Serif (с засечками)", Typeface.SERIF)
     )
 
     private var currentFontIndex = 0
@@ -198,7 +209,7 @@ class MainActivity : AppCompatActivity() {
         }
         checkAndRequestStoragePermission()
         handleIncomingIntent(intent)
-        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 handleExit()
             }
@@ -208,42 +219,42 @@ class MainActivity : AppCompatActivity() {
 
     private fun checkAndRequestStoragePermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (!android.os.Environment.isExternalStorageManager()) {
+            if (!Environment.isExternalStorageManager()) {
                 try {
-                    val intent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
                         data = Uri.parse("package:$packageName")
                     }
                     startActivity(intent)
                     Toast.makeText(this, "Включите «Доступ ко всем файлам» для прямого сохранения", Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
-                    val intent = Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                    val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
                     startActivity(intent)
                 }
             }
         }
     }
 
-    private fun resolveRealFileFromUri(uri: Uri): java.io.File? {
+    private fun resolveRealFileFromUri(uri: Uri): File? {
         try {
             // 1. Обычный file:// путь
             if (uri.scheme.equals("file", ignoreCase = true)) {
                 val path = uri.path ?: return null
-                val file = java.io.File(path)
+                val file = File(path)
                 if (file.exists()) return file
             }
 
             // 2. Стандартный ExternalStorageProvider (Documents / Загрузки / Внутренняя память)
             if (uri.authority == "com.android.externalstorage.documents") {
-                val docId = android.provider.DocumentsContract.getDocumentId(uri)
+                val docId = DocumentsContract.getDocumentId(uri)
                 val split = docId.split(":")
                 if (split.size >= 2) {
                     val type = split[0]
                     val relativePath = split[1]
                     if ("primary".equals(type, ignoreCase = true)) {
-                        return java.io.File(android.os.Environment.getExternalStorageDirectory(), relativePath)
+                        return File(Environment.getExternalStorageDirectory(), relativePath)
                     } else {
                         // SD-карта
-                        val sdFile = java.io.File("/storage/$type/$relativePath")
+                        val sdFile = File("/storage/$type/$relativePath")
                         if (sdFile.exists()) return sdFile
                     }
                 }
@@ -254,7 +265,7 @@ class MainActivity : AppCompatActivity() {
             val storageIndex = decodedPath.indexOf("/storage/")
             if (storageIndex >= 0) {
                 val rawPath = decodedPath.substring(storageIndex)
-                val file = java.io.File(rawPath)
+                val file = File(rawPath)
                 if (file.exists()) return file
             }
         } catch (_: Exception) {
@@ -411,7 +422,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showFilePopupMenu(prefs: android.content.SharedPreferences) {
+    private fun showFilePopupMenu(prefs: SharedPreferences) {
         val popup = PopupMenu(this, btnFileMenu)
         popup.menu.add(Menu.NONE, 1, 1, "Новый")
         popup.menu.add(Menu.NONE, 2, 2, "Открыть")
@@ -604,7 +615,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         // Автоматически переключаем палитру подсветки под светлый или тёмный фон
-        val isLightBg = androidx.core.graphics.ColorUtils.calculateLuminance(bgColor) > 0.5
+        val isLightBg = ColorUtils.calculateLuminance(bgColor) > 0.5
         SyntaxHighlighter.setLightMode(isLightBg)
         isHighlighting = true
         SyntaxHighlighter.applyHighlight(etEditor.text)
@@ -847,7 +858,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Несохранённые изменения")
             .setMessage("Сохранить изменения в файле «$currentFileName» перед выходом?")
             .setPositiveButton("Сохранить") { _, _ ->
@@ -891,7 +902,7 @@ class MainActivity : AppCompatActivity() {
             E-mail: aykononov@yandex.ru
             GitHub: https://github.com/aykononov/ENote/
             
-            Лёгкий текстовый редактор и просмотрщик кода для Android.
+            ENote — Быстрый и лёгкий текстовый редактор с подсветкой.
             
             Возможности:
             • Подсветка ссылок, email, строк и чисел
@@ -901,7 +912,7 @@ class MainActivity : AppCompatActivity() {
             • Настройка шрифтов и цветовых тем
         """.trimIndent()
 
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("ENote")
             .setIcon(R.mipmap.ic_launcher)
             .setMessage(message)
@@ -912,11 +923,11 @@ class MainActivity : AppCompatActivity() {
 
         dialog.show()
         dialog.findViewById<TextView>(android.R.id.message)?.let { msgView ->
-            android.text.util.Linkify.addLinks(msgView, android.text.util.Linkify.WEB_URLS or android.text.util.Linkify.EMAIL_ADDRESSES)
-            msgView.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+            Linkify.addLinks(msgView, Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES)
+            msgView.movementMethod = LinkMovementMethod.getInstance()
         }
 
-        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             ?.setTextColor(Color.parseColor("#589DF6"))
     }
 

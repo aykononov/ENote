@@ -1,4 +1,4 @@
-package com.custom.txtnotepad
+package ru.aykononov.enote
 
 import android.graphics.Color
 import android.text.Editable

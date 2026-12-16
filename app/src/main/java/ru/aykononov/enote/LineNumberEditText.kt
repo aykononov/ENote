@@ -1,5 +1,6 @@
-package com.custom.txtnotepad
+package ru.aykononov.enote
 
+import android.R
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -10,7 +11,7 @@ import androidx.appcompat.widget.AppCompatEditText
 class LineNumberEditText @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = android.R.attr.editTextStyle
+    defStyleAttr: Int = R.attr.editTextStyle
 ) : AppCompatEditText(context, attrs, defStyleAttr) {
 
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

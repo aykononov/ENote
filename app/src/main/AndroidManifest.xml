@@ -12,7 +12,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ENote">
         <activity
-            android:name=".MainActivity"
+            android:name="ru.aykononov.enote.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
